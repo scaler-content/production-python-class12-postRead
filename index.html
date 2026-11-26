@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Class 12 Post-Read</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky chapter bar, then one long reading column with interactive "desk" widgets.
+   Palette: carrier-label world. Navy ink, signal blue, tape yellow, plus green/red for pass/fail. Single light look. */
+:root{
+  --bg:#F5F7FB; --surface:#FFFFFF; --ink:#16233B; --muted:#56627C; --line:#D9DFEB;
+  --blue:#2A63D8; --blue-soft:#E6EDFC; --tape:#F5C531; --tape-soft:#FFF3C9;
+  --ok:#17825A; --ok-soft:#E2F4EA; --bad:#C23B3B; --bad-soft:#FCE8E8;
+  --code-bg:#EEF2F9; --kw:#2A63D8; --str:#17825A; --cmt:#74809A; --num:#B24F12;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:960px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.7rem,4vw,2.3rem);font-weight:800;letter-spacing:-.02em}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0 0 .9em;max-width:68ch}
+a{color:var(--blue)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+:not(pre)>code{background:var(--code-bg);padding:.1em .35em;border-radius:4px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+
+/* chapter bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  padding:0 max(16px,env(safe-area-inset-left,0px));background:rgba(245,247,251,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:960px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.bar a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.85rem;font-weight:500;padding:5px 11px;border-radius:99px;border:1px solid transparent}
+.bar a:hover{color:var(--ink);background:var(--blue-soft)}
+.bar a.on{background:var(--ink);color:#fff}
+.prog{height:3px;background:var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)))}
+.prog i{display:block;height:100%;width:0;background:var(--tape)}
+
+/* hero */
+.hero{padding:56px 0 40px;display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.hero h1{font-size:clamp(2.3rem,6.4vw,4rem);font-weight:800;letter-spacing:-.03em}
+.hero h1 mark{background:linear-gradient(transparent 58%,var(--tape) 58%);color:inherit;padding:0 .08em}
+.lede{font-size:1.15rem;color:var(--muted);margin:18px 0 22px}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:.82rem;padding:4px 11px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.label-card{background:var(--surface);border:2px solid var(--ink);border-radius:6px;padding:0;box-shadow:6px 6px 0 var(--tape);transform:rotate(1.2deg);max-width:340px;justify-self:center;width:100%}
+.label-card .top{background:var(--ink);color:#fff;padding:8px 14px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em}
+.label-card .mid{padding:14px;font-family:var(--mono);font-size:.88rem;display:grid;gap:4px}
+.label-card .mid b{font-family:var(--display);font-size:1.7rem;letter-spacing:-.01em}
+.label-card .late{margin:0 14px 14px;padding:8px 10px;background:var(--bad-soft);color:var(--bad);font-weight:600;border:1px dashed var(--bad);border-radius:4px;font-family:var(--mono);font-size:.85rem}
+.bars{height:26px;margin:0 14px 14px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 10px)}
+
+section{padding:48px 0 8px;scroll-margin-top:64px}
+.kicker{font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+.intro{color:var(--muted);margin:12px 0 26px;max-width:62ch}
+
+/* panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px}
+.row{display:grid;gap:18px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.two>*,.three>*{min-width:0}
+
+/* playground */
+.desk{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.desk>*{min-width:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600}
+.btn:hover{background:#243759}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--blue-soft)}
+.sw{display:flex;gap:8px;align-items:center;font-size:.92rem;color:var(--muted)}
+.sw input{width:18px;height:18px;accent-color:var(--blue)}
+.cases{display:grid;gap:8px}
+.cc{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface);transition:background .25s,border-color .25s}
+.cc .id{font-family:var(--mono);font-weight:500;font-size:.88rem}
+.cc .st{font-size:.82rem;color:var(--muted);line-height:1.35}
+.cc .st b{color:var(--ink);font-weight:600}
+.tag{font-family:var(--mono);font-size:.72rem;padding:3px 8px;border-radius:99px;background:var(--code-bg);color:var(--muted);white-space:nowrap}
+.cc.flag{border-left-color:var(--bad);background:var(--bad-soft)}
+.cc.flag .tag{background:var(--bad);color:#fff}
+.cc.closed{border-left-color:var(--ok)}
+.cc.closed .tag{background:var(--ok-soft);color:var(--ok)}
+.cc.ontime{border-left-color:var(--blue)}
+.cc.ontime .tag{background:var(--blue-soft);color:var(--blue)}
+.tally{margin-top:12px;font-weight:600}
+
+/* code */
+.code{min-width:0;max-width:100%;position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;margin:0}
+.code pre{margin:0;padding:16px 16px 16px;overflow-x:auto;font-family:var(--mono);font-size:.84rem;line-height:1.65;tab-size:4}
+.code .cp{position:absolute;top:8px;right:8px;font-size:.74rem;padding:3px 9px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.code .cp:hover{color:var(--ink);background:var(--blue-soft)}
+.k{color:var(--kw);font-weight:500}.s{color:var(--str)}.c{color:var(--cmt);font-style:italic}.n{color:var(--num)}
+.hl{background:var(--tape-soft);outline:1px solid var(--tape);border-radius:3px}
+
+/* path */
+.path{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
+.path li{position:relative;padding:0 0 22px 54px;counter-increment:s}
+.path li::before{content:counter(s);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:700}
+.path li::after{content:"";position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--line)}
+.path li:last-child::after{display:none}
+.path li:last-child{padding-bottom:0}
+.path b{font-family:var(--display);font-size:1.1rem}
+.path span{display:block;color:var(--muted);font-size:.93rem}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:6px 0 4px}
+.flow .node{flex:1 1 150px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.9rem}
+.flow .node b{display:block;font-family:var(--display);font-size:1rem;margin-bottom:2px}
+.flow .node.hot{border-color:var(--ink);box-shadow:4px 4px 0 var(--tape)}
+.flow .arr{align-self:center;color:var(--muted);font-family:var(--mono)}
+
+/* concept explorer */
+.explore{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
+.explore>*{min-width:0}
+.tabs{display:grid;gap:6px}
+.tab{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-weight:500;color:var(--ink)}
+.tab small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+.tab:hover{background:var(--blue-soft)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab[aria-selected="true"] small{color:#C9D3E8}
+.cp-panel h3{font-size:1.5rem;margin-bottom:8px}
+.say{border-left:4px solid var(--tape);background:var(--tape-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.say b{font-size:.76rem;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;display:block;color:#7A5B00}
+.rem{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.rem li{padding-left:26px;position:relative}
+.rem li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:2px;background:var(--blue)}
+
+/* traceback */
+.tb{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px}
+.tbl{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;text-align:left;border:1px solid transparent;border-radius:8px;background:transparent;padding:7px 8px;color:var(--ink);width:100%}
+.tbl:hover{background:var(--surface)}
+.tbl[aria-pressed="true"]{background:var(--surface);border-color:var(--ink);box-shadow:3px 3px 0 var(--tape)}
+.tbl .bd{width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--muted);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:.85rem}
+.tbl[aria-pressed="true"] .bd{background:var(--ink);color:#fff}
+.tbl code{white-space:pre-wrap;word-break:break-word;background:none;padding:0;font-size:.82rem}
+.tbn{min-height:92px;margin-top:12px}
+
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--ink);color:#fff;font-weight:600;font-size:.82rem;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}
+
+/* grounding demo */
+.note-box{background:var(--tape-soft);border:1px dashed #C9A200;border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:.9rem}
+.note-box mark{background:var(--tape);padding:0 2px;border-radius:2px}
+input[type=text],textarea{width:100%;font:inherit;font-family:var(--mono);font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface);color:var(--ink)}
+textarea{font-family:var(--body);min-height:96px;resize:vertical}
+.verdict{display:inline-block;font-family:var(--mono);font-weight:500;padding:5px 12px;border-radius:6px;margin-top:10px}
+.verdict.t{background:var(--ok-soft);color:var(--ok)}.verdict.f{background:var(--bad-soft);color:var(--bad)}
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:6px}
+.rules>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:.9rem;min-width:0}
+.rules b{display:block;font-family:var(--display);margin-bottom:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--surface)}
+.split>div{padding:16px 18px;min-width:0}
+.split>div+div{border-left:2px dashed var(--ink);background:var(--tape-soft)}
+.split b{font-family:var(--display);font-size:1.15rem;display:block;margin-bottom:4px}
+
+/* quiz */
+.q{margin-bottom:16px}
+.q .qh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.q .qt{font-weight:600;margin-bottom:10px}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;background:var(--surface)}
+.opt:hover{background:var(--blue-soft)}
+.opt input{margin-top:.3em;width:17px;height:17px;accent-color:var(--blue);flex:none}
+.opt span{min-width:0;overflow-wrap:anywhere}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.fb{margin-top:10px;padding:10px 14px;border-radius:8px;font-size:.93rem}
+.fb.good{background:var(--ok-soft);color:#0E5C3D}.fb.bad{background:var(--bad-soft);color:#8A2626}
+.score{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:99px;padding:8px 18px;font-weight:600;width:max-content;max-width:100%;margin:10px auto 0;font-size:.92rem}
+
+/* practice */
+.task{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:10px;overflow:hidden}
+.task summary{cursor:pointer;padding:12px 16px;display:flex;gap:12px;align-items:baseline;font-weight:500;list-style:none}
+.task summary::-webkit-details-marker{display:none}
+.task summary .tool{margin-left:auto;font-family:var(--mono);font-size:.74rem;color:var(--muted);white-space:nowrap}
+.task summary .no{font-family:var(--display);font-weight:800;color:var(--blue)}
+.task[open] summary{background:var(--blue-soft)}
+.task .ans{padding:14px 16px;border-top:1px solid var(--line)}
+.task .ans .code{margin-bottom:10px}
+
+footer{margin-top:56px;padding:26px;background:var(--ink);color:#fff;border-radius:14px;display:grid;gap:8px}
+footer h2{color:#fff}
+footer p{color:#C9D3E8;margin:0}
+
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr;padding-top:36px}
+  .label-card{justify-self:start;transform:none}
+  .desk,.two,.explore{grid-template-columns:1fr}
+  .three{grid-template-columns:1fr}
+  .rules{grid-template-columns:1fr 1fr}
+  .tabs{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+@media (max-width:520px){
+  .rules{grid-template-columns:1fr}
+  .split{grid-template-columns:1fr}
+  .split>div+div{border-left:0;border-top:2px dashed var(--ink)}
+  .cc{grid-template-columns:54px 1fr}
+  .cc .tag{grid-column:1 / -1;justify-self:start}
+  .task summary{flex-wrap:wrap}.task summary .tool{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* ===== Class 2 additions ===== */
+.muted{color:var(--muted)}.small{font-size:.9rem}
+.label-card .late.good{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.lab{font-family:var(--mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.fld{display:grid;gap:4px;font-size:.92rem;font-weight:600}
+input[type=date]{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-family:var(--mono);font-size:.85rem;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chip:hover{background:var(--blue-soft)}
+.chip[aria-pressed="true"],.chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.code pre.out{min-height:130px;white-space:pre-wrap;word-break:break-word}
+.code pre .g{color:var(--ok);font-weight:500}.code pre .d{color:var(--cmt)}.code pre .e{color:var(--bad)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;min-width:0}
+.callout{border-left:4px solid var(--blue);background:var(--blue-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.callout b{font-size:.76rem;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;display:block;color:var(--blue)}
+.callout.warn{border-left-color:var(--tape);background:var(--tape-soft)}.callout.warn b{color:#7A5B00}
+
+/* repo viewer */
+.flist{display:grid;gap:4px;max-height:480px;overflow:auto;padding-right:4px}
+.flist .grp{font-family:var(--mono);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:10px 4px 2px}
+.flist button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-family:var(--mono);font-size:.84rem;color:var(--ink);overflow-wrap:anywhere}
+.flist button:hover{background:var(--blue-soft)}
+.flist button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fname{font-family:var(--mono);font-weight:500;font-size:1.05rem;margin:0 0 4px;overflow-wrap:anywhere}
+.fnote{color:var(--muted);font-size:.93rem;margin:0 0 10px}
+.code.tall pre{max-height:440px;overflow:auto}
+
+/* layers */
+.layers{display:grid;gap:8px;margin:10px 0 0}
+.layers div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface)}
+.layers b{font-family:var(--display);display:block}
+.layers .l1{border-color:var(--ok);background:var(--ok-soft)}.layers .l2{border-color:var(--tape);background:var(--tape-soft)}.layers .l3{border-color:var(--blue);background:var(--blue-soft)}
+
+/* order game */
+.order .ans{min-height:48px;border:1px dashed var(--line);border-radius:10px;padding:8px;background:var(--surface);margin:10px 0}
+.order .ans div{font-family:var(--mono);font-size:.84rem;padding:4px 8px;margin:3px 0;border-radius:6px;background:var(--ok-soft);border:1px solid var(--ok);overflow-wrap:anywhere}
+.order .chiprow{flex-direction:column;align-items:stretch}
+.order .chip{text-align:left;border-radius:8px;overflow-wrap:anywhere}
+.hint{min-height:24px;font-size:.93rem;margin:6px 0}.hint.good{color:var(--ok)}.hint.bad{color:var(--bad)}
+
+/* sorter */
+.sorter{margin:12px 0 26px}
+.sorter .pool{display:flex;gap:8px;flex-wrap:wrap;min-height:46px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface)}
+.sorter .pool .empty{color:var(--ok);font-weight:600}
+.sorter .bins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.sorter .bins.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:680px){.sorter .bins{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.sorter .bins,.sorter .bins.two{grid-template-columns:1fr}}
+.sorter .bin{text-align:left;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);min-height:84px}
+.sorter .bin:hover{border-color:var(--blue)}
+.sorter .bin b{display:block;font-family:var(--display);font-size:1.02rem}
+.sorter .bin .why{display:block;font-size:.8rem;color:var(--muted);margin-bottom:6px}
+.sorter .bin .placed{display:flex;flex-wrap:wrap;gap:4px}
+.sorter .bin .placed span{font-family:var(--mono);font-size:.76rem;background:var(--ok-soft);border:1px solid var(--ok);color:var(--ok);border-radius:6px;padding:0 6px}
+.sorter .bin.flash{border-color:var(--bad);background:var(--bad-soft)}
+
+/* terminals */
+.tasks{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.tasks li{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.tasks li .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;flex:none}
+.tasks li .tx{min-width:0;overflow-wrap:anywhere}
+.tasks li code,.chk li code{white-space:normal;overflow-wrap:anywhere}
+.tasks li.done{background:var(--ok-soft);border-color:var(--ok)}
+.tasks li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.term{background:#16233B;color:#EAF0FB;border-radius:12px;overflow:hidden;margin:14px 0;border:1px solid #2A3A5C;font-family:var(--mono);font-size:.88rem}
+.term .bar2{background:#1F3150;padding:6px 12px;font-size:.75rem;color:#AEBBD6;display:flex;gap:6px;align-items:center}
+.term .dot{width:10px;height:10px;border-radius:50%;background:#ff6b6b}.term .dot:nth-child(2){background:#ffd166}.term .dot:nth-child(3){background:#6fe3a1}
+.term .screen{padding:12px 14px;height:280px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;scrollbar-width:thin}
+.term .line{margin:0}
+.term .p{color:#6fe3a1}.term .err{color:#ff8f86}.term .dim{color:#9FB0CE}.term .dir{color:#F5C531;font-weight:600}.term .warnline{color:#F5C531}
+.term .inputrow{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px 12px;border-top:1px solid #2A3A5C;align-items:center}
+.term .inputrow .pr{color:#6fe3a1;word-break:break-all}
+.term input{flex:1 1 140px;background:transparent;border:none;outline:none;color:#fff;font:inherit;min-width:0;width:auto}
+.term:focus-within{border-color:var(--tape);box-shadow:0 0 0 2px rgba(245,197,49,.35)}
+.fstree{font-family:var(--mono);font-size:.84rem;line-height:1.7;max-height:220px;overflow:auto}
+
+/* troubleshooting */
+.filter{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);margin:0 0 12px}
+.task .ans p{margin:0;max-width:none}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.chk li .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;flex:none;margin-top:2px}
+.chk li .tx{min-width:0;overflow-wrap:anywhere}
+.chk li.done{background:var(--ok-soft);border-color:var(--ok)}
+.chk li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.sel2{border-color:var(--blue)}
+.fileviewer{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
+.fileviewer>*{min-width:0}
+@media (max-width:820px){.fileviewer{grid-template-columns:1fr}.flist{max-height:210px}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"><div class="bar-in" id="chips">
+  <a href="#try">Replay</a><a href="#built">Big picture</a><a href="#repo">Files</a><a href="#notebook">Concepts</a><a href="#run">Run it</a><a href="#setup">Order</a><a href="#games">Sort</a><a href="#practice">Practice</a><a href="#errors">Troubleshoot</a><a href="#quiz">Quiz</a><a href="#cheat">Cheat sheet</a><a href="#reflect">Check</a>
+</div></div>
+<div class="prog"><i id="progfill"></i></div>
+<main class="wrap">
+<header class="hero" id="top">
+  <div>
+    <div class="eyebrow">FDE Module 2 · Class 12 · Post-Read</div>
+    <h1>Declare it, check it, <mark>publish only what passed</mark></h1>
+    <p class="lede">In class you wrote the contract of a batch before any code ran, built a six-stage Spark job, caught a duplicate id across files, a join that multiplied rows and a tie at the cap, halted a dirty batch with evidence, wrote a run with a staged swap and a manifest written last, read it back without Spark, proved that a rerun gives the same hashes, ran a bounded AI step after Spark (with a simulated model), gated the suggestions on a held-out set, and showed the result to an operator. This page replays it, lists every new and changed file from Class 11, gives the commands to run the whole pipeline and the app yourself, and lets you practise.</p>
+    <div class="meta"><span class="pill">About 60 minutes</span><span class="pill">Pipeline, quality, rerun, gate</span><span class="pill">Meridian Case Intake Workbench</span></div>
+  </div>
+  <div class="label-card" aria-hidden="true">
+    <div class="top"><span>MERIDIAN</span><span>BATCH B-c8f5e7c7c884</span></div>
+    <div class="mid"><span>2,364 CURATED · 48 QUARANTINED · 116 CANDIDATES</span><b>IDEMPOTENT: YES · PUBLISHED</b><span>Model: SIMULATED</span></div>
+    <div class="late good">418 PASS · 1 EXPECTED GAP · MYPY CLEAN</div>
+    <div class="late good">THREE FINGERPRINTS UNCHANGED FROM CLASS 5</div>
+    <div class="bars"></div>
+  </div>
+</header>
+<!-- ================= REPLAY ================= -->
+<section id="try">
+  <div class="kicker">Replay</div>
+  <h2>Which number does this show?</h2>
+  <p class="intro">Pick a situation. The desk shows the command, what the class saw, and why it matters. Every count and hash here comes from a real run of the final project. Your seconds will differ, and your counts must not. The model in the pipeline is a <strong>simulated stand-in</strong>, and the prices are an assumption.</p>
+  <div class="desk">
+    <div class="panel">
+      <div class="lab" style="margin-top:0">Eight situations</div>
+      <div class="chiprow" id="pgMistakes" style="flex-direction:column;align-items:stretch">
+        <button class="chip" data-k="dup" aria-pressed="true">The same id in two files</button>
+        <button class="chip" data-k="amp" aria-pressed="false">A join that multiplies rows</button>
+        <button class="chip" data-k="tie" aria-pressed="false">A tie at the cap</button>
+        <button class="chip" data-k="halt" aria-pressed="false">A batch that halts</button>
+        <button class="chip" data-k="swap" aria-pressed="false">Append against swap</button>
+        <button class="chip" data-k="rerun" aria-pressed="false">A rerun that must match</button>
+        <button class="chip" data-k="gate" aria-pressed="false">A gate that holds</button>
+        <button class="chip" data-k="lost" aria-pressed="false">A status the map missed</button>
+      </div>
+      <div class="tally" id="pgTally" style="font-size:.92rem;font-weight:500;color:var(--muted)"></div>
+    </div>
+    <div class="stack">
+      <div class="lab" style="margin-top:0">What happens</div>
+      <div class="code"><pre id="pgCode"></pre></div>
+      <div class="lab" style="margin-top:4px">What the class saw</div>
+      <div class="code"><pre class="out" id="pgOut" aria-live="polite"></pre></div>
+    </div>
+  </div>
+  <div class="say"><b>What to notice</b>Every situation ends in a count, a hash or a printed verdict you can read back. A claim about a pipeline is checked by reconciliation, by a block check or by a hash, and a claim about the model is checked on a set it never saw.</div>
+</section>
+<!-- ================= BUILT ================= -->
+<section id="built">
+  <div class="kicker">The big picture</div>
+  <h2>What you built today</h2>
+  <p class="intro">You started with a Spark slice that agreed with the Python judge. You finished with a pipeline for a whole batch: a declared contract, six stages that each report their rows, block, warn and info checks, a run that is written whole and read back without Spark, a rerun that gives the same hashes, a bounded AI step after Spark, and a publish gate that decides what leaves.</p>
+  <div class="flow">
+    <div class="node"><b>A slice that agrees</b>Spark and Python agree on one set of files (Class 11)</div><span class="arr">→</span>
+    <div class="node hot"><b>A pipeline you can rerun</b>Declared contract, six stages, checks, a staged swap, same hashes on a rerun</div><span class="arr">→</span>
+    <div class="node"><b>Bounded AI, then a gate</b>Cap, cache, review queue, held-out check, PUBLISHED or HELD</div>
+  </div>
+  <div class="scroll" style="margin-top:22px"><table>
+    <tr><th>Question</th><th>Before (Class 11)</th><th>After (Class 12)</th></tr>
+    <tr><td>What does a run read?</td><td>Files named in the code</td><td>Sources declared with kind, grain and keys, and the history file optional. A missing required source stops the job</td></tr>
+    <tr><td>How is a run named?</td><td>Not named</td><td>A batch id from the inputs (<code>B-c8f5e7c7c884</code>), an attempt id (<code>A-001</code>) and a rules version (<code>R-1335fcfd</code>)</td></tr>
+    <tr><td>Where can rows go wrong?</td><td>Checked at the end</td><td>Each of six stages reports rows, and validation reconciles every source</td></tr>
+    <tr><td>What stops a bad batch?</td><td>A quality gate on the quarantine share</td><td>14 checks: block, warn and info. A halt writes evidence and makes no model call</td></tr>
+    <tr><td>How is output written?</td><td>Parquet, manifest last</td><td>Staging folder, manifest last, then swapped into <code>current/</code>. Read back with pyarrow only</td></tr>
+    <tr><td>Is a rerun safe?</td><td>Not asked</td><td><code>IDEMPOTENT: yes</code>: a new attempt id, the same five content hashes</td></tr>
+    <tr><td>Who calls the model?</td><td>Nobody (capped list only)</td><td>The enrich step, after Spark stops: a cap, a cache and a review queue. The model is simulated</td></tr>
+    <tr><td>What decides publishing?</td><td>Not asked</td><td>A held-out gate: <code>PUBLISHED</code>, or <code>HELD</code> with the failing line</td></tr>
+    <tr><td>Test totals</td><td>357 passed, 1 expected failure, mypy on 95 files</td><td>418 passed, 1 expected failure (59 new: 29 job, 21 enrich and publish, 9 boundary), mypy on 109 files, ruff clean</td></tr>
+    <tr><td>Reports and fingerprints</td><td><code>5e5608af0a58</code>, <code>c31809186d1b</code>, <code>2925b31c9343</code></td><td>Unchanged: <code>fingerprints: SAME as before</code></td></tr>
+  </table></div>
+  <div class="panel" style="margin-top:22px">
+    <h3 style="margin-bottom:16px">How the class climbed, in order</h3>
+    <ol class="path">
+      <li><b>Declare the contract</b><span>Four sources, one grain (one row per case_id), thresholds written first, and three derived ids.</span></li>
+      <li><b>Read and validate</b><span>402 cases, 311 notes, 362 shipments and 2,000 history rows in. 48 quarantined, and every source reconciles.</span></li>
+      <li><b>Find the bugs between files</b><span>Three ids in both files, a raw join of 428 rows for 390 cases, and a cap that cut through 7 tied cases.</span></li>
+      <li><b>Check, and halt when you must</b><span>14 checks. The dirty fixtures halted with exit code 2 and no model call.</span></li>
+      <li><b>Write it whole</b><span>Staging, manifest last, swap into <code>current/</code>. Append mode would have left 708 rows instead of 354.</span></li>
+      <li><b>Read it back, then rerun it</b><span>pyarrow only, hashes against the manifest, then <code>IDEMPOTENT: yes</code> with five equal hashes.</span></li>
+      <li><b>Enrich after Spark</b><span>A cap of 200 and 117 calls for 116 candidates, 19 sent to a person. The second run made 5 calls and reused 112. The model is simulated.</span></li>
+      <li><b>Gate, then show it</b><span>Held-out validity 1.0 against 0.95 gives PUBLISHED. A drifted model at 0.81 gives HELD. One screen for the operator.</span></li>
+    </ol>
+  </div>
+  <div class="say" style="margin-top:22px"><b>The sentence to remember</b>Declare the contract first, check every stage, publish only what passed, and make a rerun safe.</div>
+</section>
+<!-- ================= REPO ================= -->
+<section id="repo">
+  <div class="kicker">Reference</div>
+  <h2>Everything that changed from Class 11 to Class 12</h2>
+  <p class="intro">Click a file to see the lines that matter most. This list covers every new or changed file in the final project. The notes say which files were already in your starter pack and which were written in class. The complete files are in the Final directory from your instructor.</p>
+  <div class="fileviewer">
+    <div class="flist" id="flist" role="list" aria-label="Files in the repository"></div>
+    <div class="panel">
+      <p class="fname" id="fname"></p>
+      <p class="fnote" id="fnote"></p>
+      <div class="code"><pre id="fcode"></pre></div>
+    </div>
+  </div>
+  <div class="callout warn" style="margin-top:18px"><b>Not in Git</b><code>.venv/</code>, <code>.env</code>, <code>.streamlit/secrets.toml</code>, <code>scratch/</code>, <code>outputs/</code>, and the <code>.mypy_cache/</code>, <code>.pytest_cache/</code>, <code>.ruff_cache/</code> and <code>.hypothesis/</code> folders stay out of the repository. <code>outputs/pipeline/</code> is regenerated by every run.</div>
+</section>
+<!-- ================= CONCEPTS ================= -->
+<section id="notebook">
+  <div class="kicker">Reference</div>
+  <h2>The concept notebook</h2>
+  <p class="intro">Pick a topic. Each one gives the idea in plain words, the output from class, and what to remember.</p>
+  <div class="explore">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Concepts"></div>
+    <div class="panel cp-panel" id="cpanel" role="tabpanel"></div>
+  </div>
+</section>
+<!-- ================= RUN IT ================= -->
+<section id="run">
+  <div class="kicker">Run it yourself</div>
+  <h2>The commands, in order</h2>
+  <p class="intro">Run these from the project root, with your virtual environment active, <strong>one command at a time</strong>. Paste only the command, without any comment after it: in zsh a pasted <code>#</code> comment breaks the line. The expected results are what the final project prints. Your seconds will differ, and your counts must not. If another install of the package shadows your folder, put <code>PYTHONPATH=src</code> in front on Mac and Linux.</p>
+
+  <h3 style="margin:22px 0 10px">0. Setup: nothing new</h3>
+  <p>Java 21 and the Spark settings from Class 11 are all you need. If <code>java -version</code> or the Spark check below fails, repeat the Class 11 setup first. After you copy the Class 12 starter pack over your project, <code>requirements.txt</code> is the same as before.</p>
+
+  <h3 style="margin:22px 0 10px">1. Check the whole project</h3>
+  <div class="scroll"><table>
+    <tr><th>Command</th><th>Expect</th></tr>
+    <tr><td><code>python -m pip install -r requirements.txt</code></td><td>Nothing new to install: pyspark 4.0.1, pyarrow 18.1.0, pandas 2.2.3 and numpy 2.1.3 are already there</td></tr>
+    <tr><td><code>python -c "from meridian_workbench.spark.session import build_session; s = build_session('check'); print(s.range(5).count()); s.stop()"</code></td><td><code>5</code> on its own line</td></tr>
+    <tr><td><code>python -m pytest -q</code></td><td><code>418 passed, 1 xfailed</code> in one to two minutes. Two warnings from forking are normal. With only the starter pack: <code>359 passed, 1 xfailed</code></td></tr>
+    <tr><td><code>python -m pytest -q -m spark</code></td><td><code>52 passed, 367 deselected</code> (the Spark tests, about two minutes)</td></tr>
+    <tr><td><code>python -m pytest -q -m "not spark"</code></td><td><code>366 passed, 52 deselected, 1 xfailed</code> (the fast set, no Java needed)</td></tr>
+    <tr><td><code>python -m pytest -q tests/test_pipeline_job.py</code></td><td><code>29 passed</code></td></tr>
+    <tr><td><code>python -m pytest -q tests/test_enrich_publish.py</code></td><td><code>21 passed</code></td></tr>
+    <tr><td><code>python -m pytest -q tests/test_spark_boundary.py</code></td><td><code>21 passed</code>: no Spark file reaches a model client</td></tr>
+    <tr><td><code>python -m mypy</code></td><td><code>Success: no issues found in 109 source files</code> (100 with only the starter pack)</td></tr>
+    <tr><td><code>python -m ruff check .</code></td><td><code>All checks passed!</code></td></tr>
+  </table></div>
+
+  <h3 style="margin:22px 0 10px">2. Run the whole pipeline</h3>
+  <p class="small muted">One command runs a batch from files to an operator-ready result: the Spark job, then Spark stops, then the AI step, the publish gate and a summary. The first start takes 5 to 10 seconds, and the whole run about 25 to 30 seconds.</p>
+  <div class="scroll"><table>
+    <tr><th>Command</th><th>Expect</th></tr>
+    <tr><td><code>python -m meridian_workbench.pipeline_day</code></td><td><code>spark job: PASSED, batch B-c8f5e7c7c884, attempt A-001</code>, then a headline: <code>2364 curated cases · 48 quarantined rows · 116 review candidates (cap 200)</code>, <code>14 checks · 0 warnings</code>, <code>97 OK</code>, <code>117 of cap 200</code>, <code>19 of 116 need a person (16%)</code>, and <code>Publish: PUBLISHED</code>. Two <code>LlmTimeout</code> retry lines are expected (simulated). Exit code 0</td></tr>
+    <tr><td><code>python -m meridian_workbench.pipeline_day</code> (again)</td><td>The same ids and counts, with <code>attempt A-002</code>, and <code>reused 112</code> answers from the cache</td></tr>
+    <tr><td><code>python -m meridian_workbench.spark.job</code></td><td>Only the Spark stages: per-source counts, <code>221 flagged: 116 cleared, 73 without a note, 8 too short, 24 held for a stale shipment</code>, and <code>outcome: PASSED</code></td></tr>
+    <tr><td><code>python -m meridian_workbench.pipeline_day --data fixtures/spark_dirty --out outputs/dirty</code></td><td><code>HALTED: quarantine share: cases.csv: 64.7% (11 of 17); ...</code> and <code>no model call was made</code>. Exit code 2</td></tr>
+    <tr><td><code>python -m meridian_workbench.pipeline_day --max-calls 40 --out outputs/cap40</code></td><td><code>Calls made 40 of cap 40</code>, <code>84 of 116 need a person (72%)</code>, <code>Publish: HELD</code></td></tr>
+    <tr><td><code>python -m meridian_workbench.pipeline_day --out outputs/drifted --drift</code></td><td>A simulated model that has changed: <code>Review: 42 of 116 need a person (36%)</code> and <code>Publish: HELD</code></td></tr>
+  </table></div>
+
+  <h3 style="margin:22px 0 10px">3. Prove it, gate it, read it back</h3>
+  <div class="callout warn"><b>Run order matters</b><code>rerun_check</code> and <code>spark.job</code> replace <code>current/</code> as a whole, and that deletes <code>ai/</code>. After either of them, run <code>pipeline_day</code> before <code>publish</code>, <code>enrich</code> or the app. If you skip it you get <code>FileNotFoundError: ...ai_report.json</code>.</div>
+  <div class="scroll"><table>
+    <tr><th>Command</th><th>Expect</th></tr>
+    <tr><td><code>python -m meridian_workbench.spark.rerun_check</code></td><td>A table with <code>first</code> and <code>second</code> columns, every row <code>yes</code>, ending <code>IDEMPOTENT: yes</code>. About 30 seconds</td></tr>
+    <tr><td><code>python -m meridian_workbench.pipeline_day</code></td><td>Run it again after the check above, so that <code>ai/</code> exists</td></tr>
+    <tr><td><code>python -m meridian_workbench.publish --run outputs/pipeline/B-c8f5e7c7c884/current</code></td><td>Seven <code>PASS</code> lines and <code>PUBLISHED: facts published, suggestions published</code>. Exit code 0</td></tr>
+    <tr><td><code>python -m meridian_workbench.publish --run outputs/pipeline/B-c8f5e7c7c884/current --drift</code></td><td><code>FAIL held-out structural_validity: 0.81 (limit 0.95)</code> and <code>HELD: facts published, suggestions withheld</code>. Exit code 3</td></tr>
+    <tr><td><code>python -m meridian_workbench.enrich --run outputs/pipeline/B-c8f5e7c7c884/current</code></td><td>Runs only the AI step on a finished run. A second run reuses the cache. It refuses a folder with no manifest (<code>RunNotTrusted</code>)</td></tr>
+    <tr><td><code>python scratch/prove.py</code></td><td>Ends with <code>fingerprints: SAME as before</code></td></tr>
+  </table></div>
+
+  <h3 style="margin:22px 0 10px">4. Run the whole app</h3>
+  <p>The Streamlit app shows the pipeline run on one screen. It needs a finished run, so run <code>pipeline_day</code> first (section 2), and run it again if you have just run <code>rerun_check</code>. The app refuses to start without a password unless you say it is a local run.</p>
+  <div class="scroll"><table>
+    <tr><th>System</th><th>Commands</th><th>Expect</th></tr>
+    <tr><td>Mac and Linux</td><td><div class="code"><pre>python -m meridian_workbench.pipeline_day
+ALLOW_NO_PASSWORD=1 streamlit run app/streamlit_app.py</pre></div></td><td>A local address such as <code>http://localhost:8501</code>. In the sidebar choose <em>View</em>, then <em>Pipeline run</em></td></tr>
+    <tr><td>Windows (PowerShell)</td><td><div class="code"><pre>python -m meridian_workbench.pipeline_day
+$env:ALLOW_NO_PASSWORD="1"
+streamlit run app/streamlit_app.py</pre></div></td><td>The same page</td></tr>
+    <tr><td>With a password</td><td><div class="code"><pre>APP_PASSWORD="choose-one" streamlit run app/streamlit_app.py</pre></div></td><td>A password box before the page. Use your own value</td></tr>
+  </table></div>
+  <p class="small muted" style="margin-top:10px">The page shows the headline lines, a green <code>PUBLISHED</code> (or a yellow <code>HELD</code> with the reasons), and four tabs: Candidates, Quality checks, Publish gate and Review queue. Press Ctrl+C in the terminal to stop the app. The older &lsquo;Intake batches&rsquo; view is still in the sidebar.</p>
+
+  <h3 style="margin:22px 0 10px">5. The class demos (the demo scripts go in <code>scratch/</code>)</h3>
+  <p class="small muted">Each demo prints its own numbers. The run folder is <code>outputs/pipeline/B-c8f5e7c7c884/current</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>Command</th><th>What it shows</th></tr>
+    <tr><td><code>python scratch/s2_declare.py</code></td><td>Everything the job declares before Spark starts: sources, grain, ids, thresholds</td></tr>
+    <tr><td><code>python scratch/s3_stages.py</code></td><td>Read and validate, the three ids in both files, and <code>HALTED: required source missing: notes.json</code></td></tr>
+    <tr><td><code>python scratch/s4_amplify.py</code></td><td>428 rows for 390 cases (x1.097) against 390 (x1.000)</td></tr>
+    <tr><td><code>python scratch/s4_ties.py</code></td><td>The cap of 40 cutting 7 tied cases: different picks without a tie-break, the same 40 with <code>case_id</code></td></tr>
+    <tr><td><code>python scratch/s5_report.py outputs/pipeline/B-c8f5e7c7c884/current/quality_report.json</code></td><td>The 14 checks and the candidate funnel</td></tr>
+    <tr><td><code>python scratch/s6_readback.py outputs/pipeline/B-c8f5e7c7c884/current</code></td><td>Five tables read back with pyarrow only, hashes and reconciliations, <code>pyspark imported: False</code></td></tr>
+    <tr><td><code>python scratch/s6_break_append.py</code></td><td>Append: 354 then 708 rows. Swap: 354</td></tr>
+    <tr><td><code>python scratch/s7_layout.py</code></td><td>Same rows in 4 or 2 part files: different file hashes, one content hash</td></tr>
+    <tr><td><code>python scratch/s8_lost_rows.py</code></td><td>The six history rows that carry the code LOST</td></tr>
+    <tr><td><code>python scratch/s1_gaps.py outputs/pipeline/B-c8f5e7c7c884/current</code></td><td>Checks the run for duplicate case ids and old scans, and that the manifest carries the ids</td></tr>
+    <tr><td><code>python -m meridian_workbench.make_batch --out fixtures/batch_b12</code></td><td>Writes the batch again. It is a fixed pattern, so the three files come out identical</td></tr>
+  </table></div>
+  <p class="small muted" style="margin-top:12px">Windows PowerShell: the same commands work, with <code>py</code> in place of <code>python</code> if needed. A finished run lives in <code>outputs/pipeline/&lt;batch id&gt;/current/</code>: <code>curated/</code>, <code>quarantine/</code>, <code>review_candidates/</code>, <code>ai/</code>, <code>quality_report.json</code>, <code>publish.json</code> and <code>manifest.json</code>, written last.</p>
+</section>
+<!-- ================= SETUP ORDER ================= -->
+<section id="setup">
+  <div class="kicker">Rebuild it</div>
+  <h2>From a proven slice to a published run, step by step</h2>
+  <p class="intro">Each step depends on the one before it. Click the steps in the order you would do this work yourself, first to last.</p>
+  <div class="panel order">
+    <div class="ans" id="ordAns" aria-live="polite"></div>
+    <p class="hint" id="ordHint"></p>
+    <div class="chiprow" id="ordPool"></div>
+    <div class="ctl" style="margin:12px 0 0"><button class="btn ghost" id="ordReset">Shuffle and start over</button></div>
+  </div>
+  <div class="say"><b>Why this order?</b>You cannot check what you have not declared, and you cannot join what you have not validated. The checks need the joined table, the write needs the checks, and the rerun needs a written run. The model step comes last because it trusts only a finished, verified run.</div>
+</section>
+<!-- ================= SORT IT ================= -->
+<section id="games">
+  <div class="kicker">Sort it</div>
+  <h2>What kind is it?</h2>
+  <p class="intro">Two quick sorting games. Click an item, then click the bin where it belongs.</p>
+  <h3>Declared, observed or derived?</h3>
+  <div class="sorter" id="sortWhen"></div>
+  <div class="say"><b>The rule that decides it</b>A declared number is written before the run. An observed number is counted from the data. A derived id is computed from the inputs or the rules. A check compares an observed number with a declared one, and the report shows both.</div>
+  <h3 style="margin-top:26px">Measured, simulated or assumed?</h3>
+  <div class="sorter" id="sortGit"></div>
+</section>
+<!-- ================= PRACTICE ================= -->
+<section id="practice">
+  <div class="kicker">Practice</div>
+  <h2>The take-home sheet</h2>
+  <p class="intro">Ten short tasks. Try each one in your own repository first, then open the answer to compare. <strong>Task 2 runs the whole app</strong>, and <strong>task 8 shows the gate holding the suggestions</strong>. Remember the run order: after <code>rerun_check</code>, run <code>pipeline_day</code> again.</p>
+  <div id="tasks"></div>
+</section>
+<!-- ================= ERRORS ================= -->
+<section id="errors">
+  <div class="kicker">When it breaks</div>
+  <h2>Read the last line first</h2>
+  <p class="intro">Look for your message below. Type a word from it, such as <code>HALTED</code>, <code>ai_report</code> or <code>APP_PASSWORD</code>, to filter the list.</p>
+  <input class="filter" id="trFilter" placeholder="Filter, for example: HALTED, ai_report, APP_PASSWORD" aria-label="Filter the troubleshooting list">
+  <div class="scroll"><table id="trTable"><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody></tbody></table></div>
+  <p class="muted" id="trNone" style="display:none;margin-top:10px">Nothing matches. Try a shorter word, or ask your instructor and include the last line of your error.</p>
+  <h3 style="margin:30px 0 10px">Questions beginners ask</h3>
+  <div id="faq"></div>
+</section>
+<!-- ================= QUIZ ================= -->
+<section id="quiz">
+  <div class="kicker">Check yourself</div>
+  <h2>Six quick questions</h2>
+  <p class="intro">One right answer each. Pick an answer, and read the reason straight away.</p>
+  <div id="quizBox"></div>
+  <div class="score" id="score" aria-live="polite">Score: 0 of 6</div>
+</section>
+<!-- ================= CHEAT ================= -->
+<section id="cheat">
+  <div class="kicker">Keep this</div>
+  <h2>Cheat sheet</h2>
+  <p class="intro">You do not need to memorise any of it. You need to recognise it and know what question it answers.</p>
+  <h3 style="margin:22px 0 10px">What to do when</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>Situation</th><th>Do this</th><th>Note</th></tr>
+    <tr><td>Two sources share an id</td><td>Say which wins, quarantine the other with a reason</td><td>The grain is checked: one row per <code>case_id</code></td></tr>
+    <tr><td>A join may repeat rows</td><td>Aggregate to the grain, then left join</td><td>428 rows for 390 cases against 390. Keep the block check</td></tr>
+    <tr><td>An ordering feeds a cap</td><td>Add a unique second sort key</td><td>Otherwise partitioning picks among ties</td></tr>
+    <tr><td>Too many rows quarantined</td><td>Let the batch halt, and read <code>halted/</code></td><td>Exit 2, no model call. Fix the source</td></tr>
+    <tr><td>Output must survive a rerun</td><td>Stage, manifest last, swap</td><td>Append gave 708 rows instead of 354</td></tr>
+    <tr><td>A result must be trusted</td><td>Read it back without Spark, compare hashes</td><td>The content hash ignores part files and order</td></tr>
+    <tr><td>A model suggestion may leave</td><td>Gate it on a held-out set</td><td>HELD publishes facts and withholds suggestions</td></tr>
+    <tr><td>Many rows share one reason</td><td>Look for a missing mapping, add one line, rerun</td><td>LOST moved 6 rows. The rules version changes</td></tr>
+  </table>
+  </div>
+  <h3 style="margin:22px 0 10px">Block, warn or info</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>Kind</th><th>Examples</th><th>What happens</th></tr>
+    <tr><td>Block</td><td>Required sources, reconciliation, quarantine share, case grain, join amplification</td><td>The batch halts. Evidence in <code>halted/</code>, exit 2</td></tr>
+    <tr><td>Warn</td><td>Shipment coverage (at least 80%), shipment freshness (at most 30% stale)</td><td>Reported. The batch goes on</td></tr>
+    <tr><td>Info</td><td>Orphan notes (12)</td><td>Only a number worth seeing</td></tr>
+  </table>
+  </div>
+  <h3 style="margin:22px 0 10px">The three kinds of fact</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>Item</th><th>What it is</th><th>Example</th></tr>
+    <tr><td>Measured</td><td>Counted or timed by running it here</td><td>2,364 curated cases. Five equal hashes on a rerun</td></tr>
+    <tr><td>Simulated</td><td>A stand-in, labelled</td><td>The model behind 97 OK suggestions, and its latency</td></tr>
+    <tr><td>Assumed</td><td>A price or a rule we chose</td><td>Prices as of 2026-11-04. Stale means older than 14 days</td></tr>
+  </table>
+  </div>
+  <h3 style="margin:22px 0 10px">Commands</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>Task</th><th>Command</th></tr>
+    <tr><td>Run every check</td><td><code>python -m pytest -q</code></td></tr>
+    <tr><td>Check the types</td><td><code>python -m mypy</code></td></tr>
+    <tr><td>Check style and unused imports</td><td><code>python -m ruff check .</code></td></tr>
+    <tr><td>Run the whole pipeline</td><td><code>python -m meridian_workbench.pipeline_day</code></td></tr>
+    <tr><td>Run the app</td><td><code>ALLOW_NO_PASSWORD=1 streamlit run app/streamlit_app.py</code></td></tr>
+    <tr><td>Prove a rerun is safe</td><td><code>python -m meridian_workbench.spark.rerun_check</code></td></tr>
+    <tr><td>Gate a run</td><td><code>python -m meridian_workbench.publish --run outputs/pipeline/B-c8f5e7c7c884/current</code></td></tr>
+    <tr><td>Check the Class 5 fingerprints</td><td><code>python scratch/prove.py</code></td></tr>
+  </table>
+  </div>
+  <div class="say"><b>The rule of the class</b>Declare the contract first, check every stage, publish only what passed, and make a rerun safe. Say for every number whether it was measured, simulated or assumed.</div>
+</section>
+<!-- ================= REFLECT ================= -->
+<section id="reflect">
+  <div class="kicker">Close the loop</div>
+  <h2>Is your repository ready?</h2>
+  <p class="intro">Tick each item only when it is true. If any item is not, fix it before the next class. Your ticks are saved in this browser only.</p>
+  <div class="row two">
+    <div>
+      <ul class="chk" id="finalChecks">
+        <li data-check="1"><span class="ck"></span><span class="tx"><code>pytest</code> reports <code>418 passed, 1 xfailed</code></span></li>
+        <li data-check="2"><span class="ck"></span><span class="tx"><code>mypy</code> says <code>Success: no issues found in 109 source files</code></span></li>
+        <li data-check="3"><span class="ck"></span><span class="tx"><code>ruff check .</code> says <code>All checks passed!</code></span></li>
+        <li data-check="4"><span class="ck"></span><span class="tx"><code>python -m meridian_workbench.pipeline_day</code> ends with <code>Publish: PUBLISHED</code></span></li>
+        <li data-check="5"><span class="ck"></span><span class="tx"><code>python -m meridian_workbench.spark.rerun_check</code> ends with <code>IDEMPOTENT: yes</code>, and I ran <code>pipeline_day</code> again after it</span></li>
+        <li data-check="6"><span class="ck"></span><span class="tx"><code>publish --drift</code> prints <code>HELD</code> and the plain <code>publish</code> prints <code>PUBLISHED</code></span></li>
+        <li data-check="7"><span class="ck"></span><span class="tx">The app opens on the <em>Pipeline run</em> view with <code>ALLOW_NO_PASSWORD=1</code></span></li>
+        <li data-check="8"><span class="ck"></span><span class="tx"><code>python scratch/prove.py</code> ends with <code>fingerprints: SAME as before</code></span></li>
+        <li data-check="9"><span class="ck"></span><span class="tx">I can explain why a join can multiply rows, why a cap needs a tie-break, and why the manifest is written last</span></li>
+        <li data-check="10"><span class="ck"></span><span class="tx">I tried the games and answered the quiz</span></li>
+      </ul>
+    </div>
+    <div style="min-width:0">
+      <div class="panel">
+        <h3 style="margin:0 0 8px">Today's numbers</h3>
+        <p class="small muted" style="margin:0 0 10px">What the finished project reports. If yours differs in shape, find out why before moving on.</p>
+        <div class="scroll"><table>
+          <tr><th>Check</th><th>Result</th></tr>
+          <tr><td>Tests</td><td>418 passed, 1 expected failure (357 before, 359 with the starter pack)</td></tr>
+          <tr><td>New tests</td><td>59: pipeline job 29, enrich and publish 21, boundary 9 more</td></tr>
+          <tr><td>mypy</td><td>no issues in 109 source files (100 with the starter pack)</td></tr>
+          <tr><td>Batch</td><td><code>B-c8f5e7c7c884</code>: 402 cases, 311 notes, 362 shipments, plus 2,000 history rows</td></tr>
+          <tr><td>Quarantine</td><td>48 rows: cases 12, history 26, notes 2, shipments 8</td></tr>
+          <tr><td>Curated cases</td><td>2,364 (390 from <code>cases.csv</code> and 1,974 history), one row per case_id</td></tr>
+          <tr><td>Candidates</td><td>221 flagged: 73 no note, 8 too short, 24 held for a stale shipment, 116 cleared and written</td></tr>
+          <tr><td>Checks</td><td>14: 11 block, 2 warn, 1 info. All pass</td></tr>
+          <tr><td>Rerun</td><td>Five hashes equal: <code>62b0194adcad</code>, <code>892d73028588</code>, <code>d4e2fb930f04</code>, <code>2946b2cb5484</code>, <code>f86d6ad114d7</code></td></tr>
+          <tr><td>AI step (simulated)</td><td>117 calls, 97 OK, 15 ABSTAINED, 3 INVALID_REPLY, 1 UNAVAILABLE. 19 of 116 for review. $0.0441 (assumed prices)</td></tr>
+          <tr><td>Gate</td><td>Held-out validity 1.0 against 0.95: PUBLISHED. Drifted 0.81: HELD</td></tr>
+        </table></div>
+        <p class="small muted" style="margin:10px 0 0">Seconds will differ on your machine. The model is a simulated stand-in with no network and no cost. Dollar figures use a dated, assumed price table in <code>config/prices.toml</code>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="say" style="margin-top:22px"><b>Exit ticket, in your own words</b>What is in the contract, and why is it written first? Why aggregate before a join, and what is the tie-break for? What makes a rerun safe, and what does the manifest being last protect? What is the difference between HALTED and HELD? Which numbers in today's run are simulated?</div>
+</section>
+<footer>
+  <h2>Next up: what the operator does with it</h2>
+  <p>You now have a pipeline that can run a new batch, say whether it can be trusted, and be explained afterwards. Keep your repository passing all its checks, because the next class builds on it. Your instructor will share the next class's materials.</p>
+</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function setText(el, t) { if (el) el.textContent = t; }
+
+  /* ---------- progress bar and chapter highlight ---------- */
+  try {
+    var fill = $('#progfill'), chapLinks = $$('#chips a');
+    var secs = chapLinks.map(function (a) { return $(a.getAttribute('href')); }).filter(Boolean);
+    window.addEventListener('scroll', function () {
+      var h = document.documentElement;
+      var max = (h.scrollHeight - h.clientHeight) || 1;
+      if (fill) fill.style.width = Math.min(100, Math.round(h.scrollTop / max * 100)) + '%';
+      var cur = -1;
+      secs.forEach(function (s, i) { if (s.getBoundingClientRect().top < 140) cur = i; });
+      chapLinks.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    }, { passive: true });
+  } catch (e) { /* ignore */ }
+
+  /* ---------- replay desk: which number does this show ---------- */
+  var SCEN = {"dup": {"code": "python scratch/s3_stages.py", "caught": "A reconciliation of the validate stage: the same case_id in two files", "when": "Before you combine two sources. Say which one wins, and say it in the contract.", "out": "2. validate:\n   cases.csv            input   402  accepted   390  quarantined  12\n   cases_2024.parquet   input  2000  accepted  1974  quarantined  26\n\n   the three cases that are in both files:\n   cases_2024.parquet  row 11  case_id C-100010 is also in cases.csv; cases.csv wins\n   cases_2024.parquet  row 21  case_id C-100020 is also in cases.csv; cases.csv wins\n   cases_2024.parquet  row 31  case_id C-100030 is also in cases.csv; cases.csv wins\n\n3. notes.json removed -> HALTED: required source missing: notes.json", "why": "Nothing fails when two sources hold the same id, the table just holds the case twice. The grain (one row per case_id) is checked by a block check, and the losing row is quarantined with a reason. A missing required file stops the job before Spark reads anything."}, "amp": {"code": "python scratch/s4_amplify.py", "caught": "Join amplification, measured on the same data with and without aggregating first", "when": "Before every join. Know the grain of both sides.", "out": "LEFT JOIN raw notes:        428 rows out for 390 cases in  (x1.097)\nLEFT JOIN aggregated notes: 390 rows out for 390 cases in  (x1.000)\n\nwith the raw join, 'how many cases have a note' counts 297 rows; the true answer is 259 cases", "why": "A case can have 1, 2 or 3 notes, so a raw join repeats the case. Counting rows then gives 297 where the truth is 259 cases. Aggregating notes to one row per case first keeps the join at x1.000, and a block check keeps it there."}, "tie": {"code": "python scratch/s4_ties.py", "caught": "The same top-N under different partition counts, with and without a tie-break", "when": "Before any ORDER BY that feeds a LIMIT or a cap.", "out": "cleared candidates: 116; cap 40\nthe cap cuts inside days_overdue = 13: 7 cases share that value\n\norder by days_overdue only          partitions 1, 3, 7: DIFFERENT picks; cases swapped against 1 partition: 3 -> 0, 7 -> 1\norder by days_overdue, case_id  partitions 1, 3, 7: the same 40; cases swapped against 1 partition: 3 -> 0, 7 -> 0", "why": "7 cases share days_overdue = 13 right where the cap of 40 cuts. Ordering by days_overdue alone lets the partitioning decide which of them get in (how many swap varies from run to run, and it was 1 on 7 partitions in this run). Adding case_id gives the same 40 every time."}, "halt": {"code": "python -m meridian_workbench.pipeline_day --data fixtures/spark_dirty --out outputs/dirty", "caught": "Three block checks on the dirty fixtures, with exit code 2", "when": "Whenever a source looks wrong. A halt is the pipeline working.", "out": "HALTED: quarantine share: cases.csv: 64.7% (11 of 17); quarantine share: notes.json: 28.6% (2 of 7); quarantine share: shipments.csv: 60.0% (6 of 10)\nevidence is in outputs/dirty/B-0a3ddca7dc15/halted; no model call was made\nexit=2", "why": "More than 5% of a source was quarantined, so the batch halted. The evidence (the quarantine table and quality_report.json) is in halted/, there is no manifest, and no model call was made. Fix the source or ask its owner. Do not raise the limit to get a pass."}, "swap": {"code": "python scratch/s6_break_append.py\npython scratch/s7_layout.py", "caught": "What an append-mode write does on a rerun, and a content hash that ignores part files", "when": "Before you write output that a rerun will write again.", "out": "append mode, attempt 1: 354 rows on disk\nappend mode, attempt 2: 708 rows on disk\nthe staged swap, any number of attempts: 354 rows\n\nrepartition(4): 4 part files, file sha256 ['0a29358b', '333639c6', '863bae0e', 'b6a2a4c3'], content hash e2604060c726\nrepartition(2): 2 part files, file sha256 ['92fc83d3', 'e620d01d'], content hash e2604060c726", "why": "Append mode doubled the rows on the second attempt. The staged swap replaces the folder whole, so there are 354 rows after any number of attempts. The same rows in 4 part files or 2 give different file hashes but the same content hash, which is why the content hash is the one we compare."}, "rerun": {"code": "python -m meridian_workbench.spark.rerun_check", "caught": "The same batch run twice, compared line by line", "when": "After any change to the job, and before you tell anyone a result can be trusted.", "out": "                                       first          second  same\nattempt id                             A-002           A-003  yes\nbatch id                      B-c8f5e7c7c884  B-c8f5e7c7c884  yes\nrules version                     R-1335fcfd      R-1335fcfd  yes\ncurated/cases rows                      2364            2364  yes\ncurated/notes rows                       309             309  yes\ncurated/shipments rows                   354             354  yes\nquarantine rows                           48              48  yes\nreview_candidates rows                   116             116  yes\ncase_ids                                2364            2364  yes\nquarantined rows                          48              48  yes\ncandidate ids, in order                  116             116  yes\nhash curated/cases              62b0194adcad    62b0194adcad  yes\nhash curated/notes              892d73028588    892d73028588  yes\nhash curated/shipments          d4e2fb930f04    d4e2fb930f04  yes\nhash quarantine                 2946b2cb5484    2946b2cb5484  yes\nhash review_candidates          f86d6ad114d7    f86d6ad114d7  yes\nIDEMPOTENT: yes", "why": "A rerun gets a new attempt id and nothing else changes: same batch id, same rules version, same rows, same five content hashes. If hashes change with the same batch id, compare rules_version. A new one is the honest reason. Note that this check replaces current/ whole, so ai/ is gone afterwards until you run pipeline_day again."}, "gate": {"code": "python -m meridian_workbench.publish --run outputs/pipeline/B-c8f5e7c7c884/current --drift", "caught": "The publish gate on a simulated model that has changed", "when": "Before suggestions leave the building. The limits were written before anyone saw a result.", "out": "held-out set eval-e422f6a2, 16 cases (SIMULATED model)\nPASS spark quality gate: 1.0 (limit 1.0)\nFAIL held-out structural_validity: 0.81 (limit 0.95)\nPASS held-out grounded: 1.0 (limit 1.0)\nPASS held-out category_correct: 1.0 (limit 0.8)\nPASS held-out abstention_correct: 0.81 (limit 0.8)\nPASS review share: 0.1638 (limit 0.3)\nPASS run cost usd: 0.044074 (limit 1.0)\nHELD: facts published, suggestions withheld\n  because held-out structural_validity: 0.81 against 0.95\nexit=3\n\n-- the same gate on the normal run --\nPASS run cost usd: 0.044074 (limit 1.0)\nPUBLISHED: facts published, suggestions published", "why": "Held-out structural validity fell to 0.81 against a limit of 0.95, so the suggestions are withheld, and the facts that passed their own checks are still published. publish exits with code 3 on HELD. The model here is a simulated stand-in."}, "lost": {"code": "python scratch/s8_lost_rows.py\npython -m meridian_workbench.spark.job", "caught": "A status code the map did not know yet: LOST", "when": "When the quarantine table shows one reason many times.", "out": "6 history rows carry the code LOST: ['C-100005', 'C-100338', 'C-100671', 'C-101004', 'C-101337', 'C-101670']\n\nbefore: cases_2024.parquet  input 2000, accepted 1968, quarantined 32   rules R-2428308c\nafter:  cases_2024.parquet  input 2000, accepted 1974, quarantined 26   rules R-1335fcfd\n\ncurated cases 2358 -> 2364, quarantine 54 -> 48, one line added to legacy.py: \"LOST\": \"CANCELLED\"", "why": "Six history rows were quarantined only because LOST was not in the legacy table. One added line moves six rows from quarantine to curated, and the rules version changes, which is the honest reason for the new hashes. Counts before and after come from runs before and after the edit."}};
+  function showScen(k) {
+    var s = SCEN[k];
+    $$('#pgMistakes .chip').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.k === k ? 'true' : 'false'); });
+    setText($('#pgCode'), s.code);
+    setText($('#pgOut'), 'Caught by: ' + s.caught + '\nWhen: ' + s.when + '\n\n' + s.out + '\n\nWhy it matters: ' + s.why);
+    setText($('#pgTally'), 'Declare, check, publish only what passed. Read the counts and the hashes; the model is simulated and the prices are assumed.');
+  }
+  $$('#pgMistakes .chip').forEach(function (c) { c.addEventListener('click', function () { showScen(c.dataset.k); }); });
+  showScen('dup');
+
+  /* ---------- the files that changed ---------- */
+  var FILES = [{"n": "spark/job_config.py", "tag": "new", "note": "The declared contract: sources with their grain and keys, thresholds, the batch id (a hash of the inputs and date), the attempt id counted from attempts.jsonl, and the rules version.", "code": "def batch_id_for(as_of: date, files: list[tuple[str, Path]]) -> str:\n    \"\"\"The batch is its inputs. The same files and the same date always give the same id.\"\"\"\n    parts = [as_of.isoformat()]\n    for name, path in files:\n        parts.append(f\"{name}:{file_sha(path) if path.is_file() else 'missing'}\")\n    return \"B-\" + hashlib.sha256(\"|\".join(parts).encode(\"utf-8\")).hexdigest()[:12]\n\n\ndef next_attempt_id(batch_dir: Path) -> str:\n    \"\"\"A-001, A-002, ... counted from the attempts file. A crashed attempt still counts.\"\"\"\n    log = batch_dir / \"attempts.jsonl\"\n    started = 0\n    if log.is_file():\n        for line in log.read_text(encoding=\"utf-8\").splitlines():\n            started += json.loads(line)[\"event\"] == \"started\"\n    return f\"A-{started + 1:03d}\"\n\n\ndef record_attempt(batch_dir: Path, attempt_id: str, event: str, outcome: str = \"\") -> None:\n    batch_dir.mkdir(parents=True, exist_ok=True)\n    line = json.dumps({\"attempt_id\": attempt_id, \"event\": event, \"outcome\": outcome})\n    with open(batch_dir / \"attempts.jsonl\", \"a\", encoding=\"utf-8\") as f:\n        f.write(line + \"\\n\")\n"}, {"n": "spark/joins.py", "tag": "new", "note": "Aggregate notes to one row per case with a tie-break, then left join with flags. Joining the raw notes gave 428 rows for 390 cases.", "code": "def aggregate_notes(notes: DataFrame) -> DataFrame:\n    \"\"\"One row per case_id: the newest note and the number of notes.\n\n    Newest means the highest position in the file. note_id breaks a tie, so that the answer does\n    not depend on how Spark happened to split the rows.\n    \"\"\"\n    by_case = Window.partitionBy(\"case_id\")\n    newest_first = by_case.orderBy(F.col(\"position\").desc(), F.col(\"note_id\").asc())\n    return (\n        notes.withColumnRenamed(\"text\", \"note_text\")\n        .withColumn(\"note_count\", F.count(\"*\").over(by_case))\n        .withColumn(\"nth\", F.row_number().over(newest_first))\n        .filter(F.col(\"nth\") == 1)\n        .select(\"case_id\", \"note_id\", \"note_text\", F.col(\"position\").alias(\"note_position\"),\n                \"note_count\")\n    )  # fmt: skip\n\n\ndef join_facts(cases: DataFrame, notes_one: DataFrame, ships_one: DataFrame) -> DataFrame:\n    \"\"\"cases LEFT JOIN notes LEFT JOIN shipments, then the completeness flags.\"\"\"\n    joined = cases.join(notes_one, \"case_id\", \"left\").join(ships_one, \"order_id\", \"left\")\n    return (\n        joined.withColumn(\"has_note\", F.col(\"note_id\").isNotNull())\n        .withColumn(\"has_shipment\", F.col(\"shipment_status\").isNotNull())\n        .withColumn(\"shipment_state\", F.coalesce(F.col(\"ship_state\"), F.lit(MISSING)))\n        .drop(\"ship_state\")\n    )"}, {"n": "spark/quality.py", "tag": "new", "note": "Block, warn and info checks over the measured numbers. A failed block check halts the batch.", "code": "def evaluate_checks(m: dict[str, Any], t: Thresholds) -> list[Check]:\n    \"\"\"m holds the measured numbers. See job.CasePipelineJob.measure for where each comes from.\"\"\"\n    checks = [\n        Check(\n            \"required sources\", BLOCK, _verdict(not m[\"missing_sources\"], BLOCK),\n            \"all present\" if not m[\"missing_sources\"] else \", \".join(m[\"missing_sources\"]),\n            \"every required source\",\n        )\n    ]  # fmt: skip\n    for s in m[\"sources\"]:\n        name, total, bad = s[\"source\"], s[\"input\"], s[\"quarantined\"]\n        checks.append(\n            Check(\n                f\"reconciled: {name}\", BLOCK,\n                _verdict(s[\"accepted\"] + bad == total, BLOCK),\n                f\"{s['accepted']} accepted + {bad} quarantined = {s['accepted'] + bad}\","}, {"n": "spark/job.py", "tag": "changed", "note": "The starter has the first part. In class it becomes CasePipelineJob: read, validate, transform, join, quality_check and write, with a halt that leaves evidence.", "code": "    def run(self) -> RunResult:\n        cfg = self.config\n        record_attempt(cfg.batch_dir, cfg.attempt_id, \"started\")\n        try:\n            raw = self.read()\n            v = self.validate(raw)\n            t = self.transform(v)\n            j = self.join(t)\n            report = self.quality_check(v, t, j)\n            folder = self.write(v, j, report)\n        except QualityGateFailed:\n            record_attempt(cfg.batch_dir, cfg.attempt_id, \"finished\", \"HALTED\")\n            raise\n        record_attempt(cfg.batch_dir, cfg.attempt_id, \"finished\", report[\"outcome\"])\n        return RunResult(report[\"outcome\"], report, folder)\n"}, {"n": "spark/outputs.py", "tag": "new", "note": "In the starter. Overwrite mode for one table, and the swap of a finished staging folder into current/.", "code": "def write_parquet(df: DataFrame, path: Path, sort_by: list[str | Column]) -> None:\n    \"\"\"One sorted part file per table. overwrite replaces a folder; it never adds to it.\"\"\"\n    df.coalesce(1).orderBy(*sort_by).write.mode(\"overwrite\").parquet(str(path))\n\n\ndef replace_current(staging: Path, current: Path) -> None:\n    \"\"\"Swap the finished staging folder in. A crash in between leaves no current/ and no manifest,\n    which the readers refuse, instead of a half-new, half-old folder that they would believe.\"\"\"\n    if current.exists():\n        shutil.rmtree(current)\n    staging.rename(current)"}, {"n": "spark/rerun_check.py", "tag": "new", "note": "Runs one batch twice and compares ids, counts and five content hashes. Prints IDEMPOTENT: yes or the lines that differ.", "code": "def compare(a: dict[str, Any], b: dict[str, Any]) -> list[tuple[str, str, str, bool]]:\n    \"\"\"(what, first, second, same) rows. The attempt id is shown, and is allowed to differ.\"\"\"\n    rows: list[tuple[str, str, str, bool]] = [\n        (\"attempt id\", a[\"attempt_id\"], b[\"attempt_id\"], True),\n        (\"batch id\", a[\"batch_id\"], b[\"batch_id\"], a[\"batch_id\"] == b[\"batch_id\"]),\n        (\n            \"rules version\",\n            a[\"rules_version\"],\n            b[\"rules_version\"],\n            a[\"rules_version\"] == b[\"rules_version\"],\n        ),\n    ]\n    for name in TABLES:\n        ta, tb = a[\"tables\"][name], b[\"tables\"][name]\n        rows.append((f\"{name} rows\", str(ta[\"rows\"]), str(tb[\"rows\"]), ta[\"rows\"] == tb[\"rows\"]))\n    for label, key in [\n        (\"case_ids\", \"case_ids\"),\n        (\"quarantined rows\", \"quarantined\"),\n        (\"candidate ids, in order\", \"candidate_ids\"),\n    ]:\n        rows.append((f\"{label}\", str(len(a[key])), str(len(b[key])), a[key] == b[key]))\n    for name in TABLES:\n        ta, tb = a[\"tables\"][name], b[\"tables\"][name]\n        rows.append((f\"hash {name}\", ta[\"sha256\"], tb[\"sha256\"], ta[\"sha256\"] == tb[\"sha256\"]))\n    return rows\n"}, {"n": "run_files.py", "tag": "new", "note": "In the starter. Reads a run folder back with pyarrow only (no Spark), counts rows and computes the content hash over sorted rows.", "code": "def content_hash(path: Path, sort_by: list[str]) -> str:\n    \"\"\"Hash of the rows, not the files: sorted by key, written as text, then sha256.\"\"\"\n    rows = read_rows(path)\n    rows.sort(key=lambda r: tuple(\"\" if r.get(k) is None else str(r.get(k)) for k in sort_by))\n    text = json.dumps(rows, sort_keys=True, default=str)\n    return hashlib.sha256(text.encode(\"utf-8\")).hexdigest()[:12]\n"}, {"n": "enrich.py", "tag": "new", "note": "The bounded AI step. It trusts only a finished run whose tables match the manifest, then calls the (simulated) model with a cap, a cache and a review queue.", "code": "class RunNotTrusted(RuntimeError):\n    \"\"\"The run has no manifest, or its tables do not match it. Nothing is read from it.\"\"\"\n\n\ndef load_trusted_candidates(run: Path) -> list[dict[str, Any]]:\n    \"\"\"The candidates of a finished, unchanged run. Anything else is refused, with the reason.\"\"\"\n    manifest_path = run / \"manifest.json\"\n    if not manifest_path.is_file():\n        raise RunNotTrusted(f\"{run} has no manifest.json: the Spark job did not finish\")\n    manifest = json.loads(manifest_path.read_text(encoding=\"utf-8\"))\n    if table_facts(run) != manifest[\"tables\"]:\n        raise RunNotTrusted(f\"{run} does not match its manifest: a table changed after the job\")\n    rows = read_rows(run / \"review_candidates\")\n    # Do not trust file order: the oldest problems come first, whatever the part file says.\n    return sorted(rows, key=lambda r: (-r[\"days_overdue\"], r[\"case_id\"]))\n"}, {"n": "publish.py", "tag": "new", "note": "The held-out gate. Every gate line has an observed value and a declared limit, and any failing line makes the result HELD.", "code": "def decide(\n    quality_report: dict[str, Any],\n    ai_report: dict[str, Any],\n    heldout: dict[str, Any],\n    gates: dict[str, Any],\n) -> tuple[str, list[str], list[dict[str, Any]]]:\n    \"\"\"PUBLISHED or HELD, the reasons, and every gate line with its result.\"\"\"\n    lines: list[dict[str, Any]] = []\n\n    def gate(name: str, observed: float, limit: float, higher_is_better: bool) -> None:\n        ok = observed >= limit if higher_is_better else observed <= limit\n        lines.append({\"gate\": name, \"observed\": observed, \"limit\": limit, \"ok\": ok})\n\n    gate(\"spark quality gate\", 0.0 if quality_report[\"outcome\"] == \"HALTED\" else 1.0, 1.0, True)\n    for measure, key in AI_MEASURES:\n        share = heldout[measure][\"share\"]\n        gate(f\"held-out {measure}\", 0.0 if share is None else share, gates[\"ai_gate\"][key], True)\n    gate(\"review share\", ai_report[\"review_share\"], gates[\"run_gate\"][\"max_review_share\"], False)\n    gate(\"run cost usd\", ai_report[\"cost_usd\"], gates[\"run_gate\"][\"max_run_cost_usd\"], False)\n    reasons = [f\"{x['gate']}: {x['observed']} against {x['limit']}\" for x in lines if not x[\"ok\"]]\n    return (\"HELD\" if reasons else \"PUBLISHED\"), reasons, lines\n"}, {"n": "pipeline_day.py", "tag": "new", "note": "One command, files to result: Spark job, spark.stop(), enrich, publish, operator summary. Exit 2 on a halt.", "code": "        spark.stop()  # the AI step below runs with no Spark session alive\n    if result.outcome == \"HALTED\":\n        bad = [c for c in result.report[\"checks\"] if c[\"status\"] == \"FAIL\"]\n        print(\"HALTED: \" + \"; \".join(f\"{c['name']}: {c['observed']}\" for c in bad))\n        print(f\"evidence is in {result.folder}; no model call was made\")\n        return 2\n    print(f\"spark job: {result.outcome}, batch {config.batch_id}, attempt {config.attempt_id}\")\n\n    ai_settings = settings_for_ai(settings, args.max_calls)\n    enrich_run(result.folder, ai_settings, make_caller(drift=args.drift), simulated=True)\n    publish_run(result.folder, ai_settings, make_caller(drift=args.drift, faults=False))\n    print()\n    for line in pipeline_headline(load_pipeline_run(result.folder)):\n        print(line)"}, {"n": "batch_model.py", "tag": "new", "note": "In the starter. The SIMULATED model: no network, no key, no cost, with faults at fixed rates chosen by a checksum of the note id. Latency and tokens are stand-ins.", "code": "\"\"\"A stand-in model for the Class 12 batch. EVERYTHING here is SIMULATED.\n\nIt reads a note, looks for a phrase it knows, and answers in the shape the contract wants. It also\nmisbehaves on purpose, at fixed rates, so that every status the client can produce really happens:\n\n  not_json   1 note in 100   the reply is not JSON, and neither is the repair\n  bad_quote  2 notes in 100  valid JSON, but the quoted evidence is not in the note\n  timeout    1 note in 100   the call never answers (LlmTimeout, retried, then UNAVAILABLE)\n  refusal    1 note in 100   the model declines\n\nWhich note misbehaves is decided by a checksum of the note id, so the same batch gives the same\nmisbehaviour on every run. No network, no key, no cost. Token counts are ESTIMATES (text length"}, {"n": "make_batch.py", "tag": "new", "note": "In the starter. Writes the new batch (402 cases, 311 notes, 362 shipments) from a fixed pattern, so every defect can be counted by hand.", "code": "\"\"\"Write the Class 12 batch: python -m meridian_workbench.make_batch --out fixtures/batch_b12\n\nA fixed pattern, so the same --cases always gives the same four files. It is a small version of\nwhat a real weekly export looks like, with every kind of trouble this class has to handle:\nbad rows, a repeated case, a case that also sits in the history file, cases with several notes,\nnotes for cases that do not exist, orders with no shipment, repeated shipments and old scans.\nNothing here is random. Every defect comes from a modulo, so you can count it by hand.\n\"\"\"\n"}, {"n": "legacy.py", "tag": "changed", "note": "One added line: the code LOST maps to CANCELLED. Six history rows move from quarantine to curated, and the rules version changes.", "code": "\nLEGACY_STATUS_MAP: dict[str, str] = {\n    \"OPEN\": \"PROCESSING\",\n    \"SENT\": \"SHIPPED\",\n    \"DONE\": \"DELIVERED\",\n    \"VOID\": \"CANCELLED\",\n    \"LOST\": \"CANCELLED\","}, {"n": "operator_view.py", "tag": "changed", "note": "Plain functions behind the operator page: find runs, load a run, build the headline, choose the rows to show. The Streamlit page only calls them.", "code": "def find_pipeline_runs(root: Path) -> list[Path]:\n    \"\"\"Finished runs only: a current/ folder that has a manifest. Newest batch folder first.\"\"\"\n    base = root / \"pipeline\"\n    if not base.is_dir():\n        return []\n    runs = [p / \"current\" for p in base.iterdir() if (p / \"current\" / \"manifest.json\").is_file()]\n    return sorted(runs, key=lambda p: p.stat().st_mtime, reverse=True)\n\n\n...\ndef suggestions_visible(run: dict[str, Any]) -> bool:\n    \"\"\"Suggestions are shown only when the publish gate said so. Facts are always shown.\"\"\"\n    return bool(run[\"publish\"] and run[\"publish\"][\"suggestions_published\"])\n\n"}, {"n": "app/streamlit_app.py", "tag": "changed", "note": "A new 'Pipeline run' view in the sidebar, with the headline, the publish line and four tabs: Candidates, Quality checks, Publish gate and Review queue.", "code": "if st.sidebar.radio(\"View\", [\"Intake batches\", \"Pipeline run\"]) == \"Pipeline run\":\n    runs = find_pipeline_runs(root)\n    if not runs:\n        st.info(\"No finished pipeline run yet. Run `python -m meridian_workbench.pipeline_day`.\")\n        st.stop()\n    picked = st.sidebar.selectbox(\"Run\", [r.parent.name for r in runs])\n    run = load_pipeline_run(next(r for r in runs if r.parent.name == picked))\n    for line in pipeline_headline(run):\n        st.write(line)\n    pub = run[\"publish\"]\n    if pub is None:\n        st.info(\"The publish gate has not run for this attempt.\")\n    elif pub[\"suggestions_published\"]:\n        st.success(\"PUBLISHED: facts and suggestions are visible.\")\n    else:\n        st.warning(\n            \"HELD: facts are published; suggestions are withheld. \" + \"; \".join(pub[\"reasons\"])"}, {"n": "config/pipeline.toml, quality.toml", "tag": "new", "note": "In the starter. Every threshold, written before any run: 5% quarantine, join amplification at most x1.0, coverage at least 80%, stale at most 30%, 14 days, the cap of 200, and the publish gates.", "code": "# A required source that is missing stops the job before Spark reads anything.\nrequired = [\"cases.csv\", \"notes.json\", \"shipments.csv\"]\n\n[outputs]\nroot = \"outputs/pipeline\"\n\n[quality]\n# Block (the batch halts): a source with a larger share of quarantined rows than this.\nmax_quarantine_share = 0.05\n# Block: rows after the joins divided by rows before them. 1.0 means no row was multiplied.\nmax_join_amplification = 1.0\n# Warn: share of flagged cases that have a shipment row at all (completeness).\nmin_shipment_coverage = 0.80\n# Warn: share of flagged cases whose shipment scan is older than max_scan_age_days (freshness).\nmax_stale_share = 0.30\n# Shipment states that keep a case away from the model. The case stays in the curated table.\nhold_shipment_states = [\"STALE\"]\n# A shipment scan older than this many days is STALE.\nmax_scan_age_days = 14\n\n[candidates]\nmin_note_words = 3"}, {"n": "fixtures/batch_b12/, golden/heldout_set.json", "tag": "new", "note": "In the starter. The new batch (cases.csv, notes.json, shipments.csv) and the held-out set of 16 notes that no prompt, rule or threshold was tuned on.", "code": "fixtures/batch_b12/cases.csv      402 data rows\nfixtures/batch_b12/notes.json     311 notes\nfixtures/batch_b12/shipments.csv  362 rows\ngolden/heldout_set.json           16 held-out cases"}, {"n": "tests/test_pipeline_job.py", "tag": "new", "note": "29 tests: the contract, the stages, joins and ties, halting, idempotence, a missing source and a changed rule.", "code": "python -m pytest -q tests/test_pipeline_job.py\n29 passed"}, {"n": "tests/test_enrich_publish.py", "tag": "new", "note": "21 tests: the cap, the cache, the review queue, an untrusted run being refused, and each gate line.", "code": "python -m pytest -q tests/test_enrich_publish.py\n21 passed"}, {"n": "tests/test_spark_boundary.py", "tag": "changed", "note": "Grows from 12 to 21 tests: the new pipeline files also may not reach a model client from inside Spark. enrich.py and publish.py are the only places that may.", "code": "python -m pytest -q tests/test_spark_boundary.py\n21 passed"}, {"n": "docs/pipeline_day.md, terminology.md, README.md", "tag": "changed", "note": "A runbook with operating steps, fallback and rollback, new terminology rows, and a README that reports 418 passed, 1 xfailed.", "code": "docs/pipeline_day.md\n  What a run leaves behind | Operating steps | Fallback and rollback | Simulated parts"}, {"n": "pyproject.toml", "tag": "changed", "note": "Version 0.10.0 to 0.11.0. requirements.txt is unchanged: no new package.", "code": "version = \"0.11.0\"\n\n# requirements.txt: same four pins as Class 11\npyspark==4.0.1\npyarrow==18.1.0\npandas==2.2.3\nnumpy==2.1.3"}];
+  var flist = $('#flist');
+  FILES.forEach(function (f, i) {
+    var b = document.createElement('button');
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = f.n + '  (' + f.tag + ')';
+    b.addEventListener('click', function () { showFile(i); });
+    flist.appendChild(b);
+  });
+  function showFile(i) {
+    var f = FILES[i];
+    $$('#flist button').forEach(function (x, j) { x.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+    setText($('#fname'), f.n);
+    setText($('#fnote'), f.note);
+    setText($('#fcode'), f.code);
+  }
+  showFile(0);
+
+  /* ---------- concept notebook ---------- */
+  var TOPICS = [{"t": "The contract", "s": "Declare it first", "say": "Before the job runs, it declares what it may read, the grain of each source, the identifiers, every threshold, and three ids: the batch id (a hash of the inputs and the date), the attempt id (counted from attempts.jsonl) and the rules version. The same files and date always give the same batch id.", "code": "source     file                 kind     required  grain\ncases      cases.csv            csv      True      one row per case_id  keys=case_id\nnotes      notes.json           json     True      one row per note_id  keys=note_id\nshipments  shipments.csv        csv      True      one row per order_id  keys=order_id\nhistory    cases_2024.parquet   parquet  False     one row per case_id  keys=case_id\n\ncase grain:   one row per case_id, across every source\nidentifiers:  case_id, order_id\ndata folder:  fixtures/batch_b12\nhistory:      history/cases_2024.parquet\noutput root:  outputs/pipeline\nbatch id:     B-c8f5e7c7c884  (the hash of the three input files, history and the date)\nattempt id:   A-002  (counted from attempts.jsonl)\nrules:        R-1335fcfd  (mapping, candidate order, hold states, limits)\nthresholds:   quarantine share <= 5%; join amplification <= x1.0\n              shipment coverage >= 80%; stale share <= 30%; stale means older than 14 days; held states ['STALE']\ncandidates:   note of at least 3 words, at most 200", "rem": "Thresholds are written before the run. Ids are derived, not typed."}, {"t": "Six stages", "s": "Each one reports its rows", "say": "Read, validate, transform, join, quality check, write. After each stage the job knows how many rows went in and how many came out. Validation reconciles: accepted plus quarantined must equal the input for every source.", "code": "batch B-c8f5e7c7c884, attempt A-004, rules R-1335fcfd\ncases.csv: input 402, accepted 390, quarantined 12, reconciled yes\ncases_2024.parquet: input 2000, accepted 1974, quarantined 26, reconciled yes\nnotes.json: input 311, accepted 309, quarantined 2, reconciled yes\nshipments.csv: input 362, accepted 354, quarantined 8, reconciled yes\n221 flagged: 116 cleared, 73 without a note, 8 too short, 24 held for a stale shipment\nreview_candidates: 116 written (cap 200), 0 left out by the cap, model calls made: 0\noutcome: PASSED  ->  /home/claude/w/repo/outputs/pipeline/B-c8f5e7c7c884/current", "rem": "Every input row is accepted or quarantined, and the counts reconcile."}, {"t": "Grain and joins", "s": "One row per case", "say": "Say what one row means, then protect it. Notes are aggregated to one row per case before the left join, with the note id as a tie-break. A raw join gave 428 rows for 390 cases; an aggregated one gave 390.", "code": "cases.csv accepted: 390 rows, 390 distinct case_id\nnotes accepted:     309 rows for 271 distinct case_id\nnotes per case:     1 notes: 246 cases, 2 notes: 12 cases, 3 notes: 13 cases\n\nLEFT JOIN raw notes:        428 rows out for 390 cases in  (x1.097)\nLEFT JOIN aggregated notes: 390 rows out for 390 cases in  (x1.000)\n\nwith the raw join, 'how many cases have a note' counts 297 rows; the true answer is 259 cases", "rem": "Aggregate to the grain before you join. Keep amplification as a block check."}, {"t": "Quality checks", "s": "Block, warn, info", "say": "A block check halts the batch. A warn check lets it through but is reported. An info check is only a number. Which is which is declared in quality.toml before the run.", "code": "outcome PASSED  batch B-c8f5e7c7c884  attempt A-001  rules R-1335fcfd\nPASS  block required sources                      all present  [every required source]\nPASS  block reconciled: cases.csv                 390 accepted + 12 quarantined = 402  [input 402]\nPASS  block quarantine share: cases.csv           3.0% (12 of 402)  [at most 5%]\nPASS  block reconciled: cases_2024.parquet        1974 accepted + 26 quarantined = 2000  [input 2000]\nPASS  block quarantine share: cases_2024.parquet  1.3% (26 of 2000)  [at most 5%]\nPASS  block reconciled: notes.json                309 accepted + 2 quarantined = 311  [input 311]\nPASS  block quarantine share: notes.json          0.6% (2 of 311)  [at most 5%]\nPASS  block reconciled: shipments.csv             354 accepted + 8 quarantined = 362  [input 362]\nPASS  block quarantine share: shipments.csv       2.2% (8 of 362)  [at most 5%]\nPASS  block case grain                            2364 rows, 2364 distinct case_id  [one row per case_id]\nPASS  block join amplification                    2364 cases in, 2364 rows out (x1.00)  [at most x1.00]\nPASS  warn  shipment coverage (flagged cases)     89.6% (198 of 221)  [at least 80%]\nPASS  warn  shipment freshness (flagged cases)    21.2% stale (42 of 198)  [at most 30% older than 14 days]\nINFO  info  orphan notes                          12  [none]\n\ncandidate funnel:\n  cases                   2364\n  flagged                  221\n  no_note                   73\n  short_note                 8\n  held_stale_shipment       24\n  cleared                  116\n  written                  116\n  left_out_by_cap            0\n  historical, not scoped   1974", "rem": "A check compares an observed number with a declared limit, and shows both."}, {"t": "Ties and the cap", "s": "A unique second key", "say": "Any ordering that feeds a cap needs a unique tie-break column. Without one, the partitioning decides which tied cases get in. With case_id as the second key, the same 40 are picked every time.", "code": "cleared candidates: 116; cap 40\nthe cap cuts inside days_overdue = 13: 7 cases share that value\n\norder by days_overdue only          partitions 1, 3, 7: DIFFERENT picks; cases swapped against 1 partition: 3 -> 0, 7 -> 1\norder by days_overdue, case_id  partitions 1, 3, 7: the same 40; cases swapped against 1 partition: 3 -> 0, 7 -> 0", "rem": "Order by the business key, then by a unique id, before every limit."}, {"t": "Writing a run", "s": "Staged swap, manifest last", "say": "Tables are written into a staging folder, manifest.json is written last, and only then is the folder swapped into current/. A folder with no manifest is unfinished and is never read. A reader never sees a half run.", "code": "def write_parquet(df: DataFrame, path: Path, sort_by: list[str | Column]) -> None:\n    \"\"\"One sorted part file per table. overwrite replaces a folder; it never adds to it.\"\"\"\n    df.coalesce(1).orderBy(*sort_by).write.mode(\"overwrite\").parquet(str(path))\n\n\ndef replace_current(staging: Path, current: Path) -> None:\n    \"\"\"Swap the finished staging folder in. A crash in between leaves no current/ and no manifest,\n    which the readers refuse, instead of a half-new, half-old folder that they would believe.\"\"\"\n    if current.exists():\n        shutil.rmtree(current)\n    staging.rename(current)", "rem": "Replace the whole run. Never append to it."}, {"t": "Reading it back", "s": "Without Spark", "say": "A run is read back with pyarrow only. Row counts and a content hash over the sorted rows are compared with the manifest and with the input files, so a deleted input row shows up in the reconciliation.", "code": "PASS  table curated/cases                2364 rows, hash 62b0194adcad\nPASS  table curated/notes                309 rows, hash 892d73028588\nPASS  table curated/shipments            354 rows, hash d4e2fb930f04\nPASS  table quarantine                   48 rows, hash 2946b2cb5484\nPASS  table review_candidates            116 rows, hash f86d6ad114d7\nPASS  reconcile cases.csv                390 accepted + 12 quarantined, input 402\nPASS  reconcile notes.json               309 accepted + 2 quarantined, input 311\nPASS  reconcile shipments.csv            354 accepted + 8 quarantined, input 362\nPASS  reconcile cases_2024.parquet       1974 accepted + 26 quarantined, input 2000\npyspark imported: False", "rem": "A result you can only read with the tool that wrote it is not a result."}, {"t": "Idempotence", "s": "Run it twice", "say": "The same batch, run twice, gives a new attempt id and nothing else. The content hash is over the rows, so part files and row order do not matter. A changed rule changes the rules version, and that is the one honest reason for new hashes.", "code": "                                       first          second  same\nattempt id                             A-002           A-003  yes\nbatch id                      B-c8f5e7c7c884  B-c8f5e7c7c884  yes\nrules version                     R-1335fcfd      R-1335fcfd  yes\ncurated/cases rows                      2364            2364  yes\ncurated/notes rows                       309             309  yes\ncurated/shipments rows                   354             354  yes\nquarantine rows                           48              48  yes\n...\nIDEMPOTENT: yes", "rem": "A rerun is safe, or it is not a pipeline."}, {"t": "The AI step", "s": "After Spark, bounded", "say": "Spark stops first. The enrich step reads only a finished run whose tables match the manifest, calls the model with a cap, a cache and a retry, and puts every ABSTAINED or INVALID_REPLY case into a review queue. The model here is a simulated stand-in.", "code": "SIMULATED model: no network, no key, no real cost. Latency and tokens are stand-ins.\ncandidates 116: ABSTAINED 15, INVALID_REPLY 3, OK 97, UNAVAILABLE 1\ncalls made 117 (cap 200), reused from cache 0\nhuman review: 19 (16%)\ntokens in 20809, out 4653, cost $0.0441 (prices as of 2026-11-04)\nlatency p50 89 ms, p95 101 ms\n\n-- second run, same batch --\nSIMULATED model: no network, no key, no real cost. Latency and tokens are stand-ins.\ncandidates 116: ABSTAINED 15, INVALID_REPLY 3, OK 97, UNAVAILABLE 1\ncalls made 5 (cap 200), reused from cache 112\nhuman review: 19 (16%)\ntokens in 594, out 111, cost $0.0011 (prices as of 2026-11-04)\nlatency p50 85 ms, p95 821 ms", "rem": "Cap, cache, review queue. The second run reused 112 answers and made 5 calls."}, {"t": "The publish gate", "s": "Held-out decides", "say": "A held-out set of 16 notes that nothing was tuned on is run through the model. Each gate has an observed value and a limit written in advance. Any failing line makes the result HELD: the facts are published and the suggestions are withheld.", "code": "held-out set eval-e422f6a2, 16 cases (SIMULATED model)\nPASS spark quality gate: 1.0 (limit 1.0)\nPASS held-out structural_validity: 1.0 (limit 0.95)\nPASS held-out grounded: 1.0 (limit 1.0)\nPASS held-out category_correct: 1.0 (limit 0.8)\nPASS held-out abstention_correct: 0.81 (limit 0.8)\nPASS review share: 0.1638 (limit 0.3)\nPASS run cost usd: 0.044074 (limit 1.0)\nPUBLISHED: facts published, suggestions published", "rem": "Fix the model or the prompt. Never raise the limit to get a pass."}, {"t": "The operator view", "s": "One screen", "say": "One page says whether the run can be trusted: the ids and date, the outcome, the counts, the quality gate, the suggestion statuses, the calls and cost, how many need a person, and the publish line. Streamlit only calls plain functions in operator_view.py.", "code": "spark job: PASSED, batch B-c8f5e7c7c884, attempt A-001\nattempt 1 failed (LlmTimeout); waiting 0.06s\nattempt 2 failed (LlmTimeout); waiting 0.10s\n\nBatch B-c8f5e7c7c884 · attempt A-001 · as of 2025-03-10 · PASSED\nFacts: 2364 curated cases · 48 quarantined rows · 116 review candidates (cap 200)\nQuality gate: 14 checks · 0 warnings\nSuggestions (SIMULATED model): 15 ABSTAINED · 3 INVALID_REPLY · 97 OK · 1 UNAVAILABLE\nCalls made 117 of cap 200 · reused 0\nLatency p50 100 ms · p95 104 ms · tokens 20809 in, 4653 out · $0.0441\nReview: 19 of 116 need a person (16%)\nPublish: PUBLISHED · facts published · suggestions published", "rem": "If it cannot be said on one screen, the operator cannot act on it."}];
+  var tabs = $('#tabs'), cpanel = $('#cpanel');
+  function showTopic(i) {
+    var T = TOPICS[i];
+    $$('#tabs .tab').forEach(function (b, j) {
+      b.setAttribute('aria-selected', j === i ? 'true' : 'false');
+    });
+    cpanel.innerHTML = '';
+    var h = document.createElement('h3'); h.textContent = T.t;
+    var say = document.createElement('div'); say.className = 'say'; say.innerHTML = '<b>In plain words</b>';
+    var sp = document.createElement('span'); sp.textContent = T.say; say.appendChild(sp);
+    var code = document.createElement('div'); code.className = 'code';
+    var pre = document.createElement('pre'); pre.textContent = T.code; code.appendChild(pre);
+    var rem = document.createElement('ul'); rem.className = 'rem';
+    var li = document.createElement('li'); li.textContent = T.rem; rem.appendChild(li);
+    cpanel.appendChild(h); cpanel.appendChild(say); cpanel.appendChild(code); cpanel.appendChild(rem);
+  }
+  TOPICS.forEach(function (T, i) {
+    var b = document.createElement('button');
+    b.className = 'tab'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false');
+    b.innerHTML = esc(T.t) + '<small>' + esc(T.s) + '</small>';
+    b.addEventListener('click', function () { showTopic(i); });
+    tabs.appendChild(b);
+  });
+  showTopic(0);
+
+  /* ---------- order game ---------- */
+  var STEPS = ["Declare the contract: sources, grain, identifiers, thresholds and ids", "Read each source with a written schema and row numbers", "Validate: accept or quarantine, and reconcile every source", "Transform: the window, the tie-break and the attention flags", "Join: aggregate to the grain first, then left join with flags", "Check: block, warn and info, and halt if a block check fails", "Write: stage, manifest last, then swap into current/", "Rerun and compare the hashes, then stop Spark", "Enrich with a cap, a cache and a review queue, then gate on the held-out set"];
+  var ordOrder = [], ordTurn = 0;
+  var ordPool = $('#ordPool'), ordAns = $('#ordAns'), ordHint = $('#ordHint');
+  function ordShuffle() {
+    var idx = STEPS.map(function (_, i) { return i; });
+    for (var i = idx.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    ordOrder = []; ordTurn = 0;
+    ordPool.innerHTML = ''; ordAns.innerHTML = ''; ordHint.className = 'hint'; ordHint.textContent = '';
+    idx.forEach(function (s) {
+      var c = document.createElement('button'); c.className = 'chip'; c.textContent = STEPS[s]; c.setAttribute('aria-pressed', 'false');
+      c.addEventListener('click', function () {
+        if (s === ordOrder.length) {
+          ordOrder.push(s); c.remove();
+          var row = document.createElement('div'); row.textContent = ordOrder.length + '. ' + STEPS[s]; ordAns.appendChild(row);
+          if (ordOrder.length === STEPS.length) { ordHint.className = 'hint good'; ordHint.textContent = "In order. Declare, read, validate, transform, join, check, write, prove the rerun, then enrich and gate. The model step comes last because it only trusts a finished, verified run."; }
+          else { ordHint.className = 'hint'; ordHint.textContent = 'Correct. Now the next step.'; }
+        } else {
+          ordHint.className = 'hint bad';
+          ordHint.textContent = 'Not yet. Think about what must exist before this step can run.';
+          c.classList.add('sel'); setTimeout(function () { c.classList.remove('sel'); }, 500);
+        }
+      });
+      ordPool.appendChild(c);
+    });
+  }
+  $('#ordReset').addEventListener('click', ordShuffle);
+  ordShuffle();
+
+  /* ---------- sorters ---------- */
+  function sorter(el, bins, items, doneMsg) {
+    var sel = null, left = items.length, wrong = 0;
+    var pool = document.createElement('div'); pool.className = 'pool';
+    var hint = document.createElement('p'); hint.className = 'hint';
+    var grid = document.createElement('div'); grid.className = 'bins';
+    var chips = [];
+    items.forEach(function (it) {
+      var c = document.createElement('button'); c.className = 'chip'; c.textContent = it.t; c.setAttribute('aria-pressed', 'false');
+      c.addEventListener('click', function () {
+        chips.forEach(function (x) { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); });
+        sel = it; c.classList.add('sel'); c.setAttribute('aria-pressed', 'true');
+        hint.className = 'hint'; hint.textContent = 'Now click the bin for this item.';
+      });
+      it.chip = c; chips.push(c); pool.appendChild(c);
+    });
+    bins.forEach(function (b) {
+      var d = document.createElement('button'); d.className = 'bin';
+      d.innerHTML = '<b>' + esc(b.label) + '</b><span class="why">' + esc(b.sub || '') + '</span><span class="placed"></span>';
+      d.addEventListener('click', function () {
+        if (!sel) { hint.className = 'hint'; hint.textContent = 'Click an item first, then a bin.'; return; }
+        var it = sel;
+        if (it.bin === b.k) {
+          var s = document.createElement('span'); s.textContent = it.t; $('.placed', d).appendChild(s);
+          pool.removeChild(it.chip); sel = null; left--;
+          hint.className = 'hint good'; hint.textContent = 'Correct. ' + it.why;
+          if (!left) {
+            var e = document.createElement('span'); e.className = 'empty'; e.textContent = 'All sorted.'; pool.appendChild(e);
+            hint.textContent = (wrong === 0 ? 'Perfect, with no mistakes. ' : 'All sorted, with ' + wrong + ' wrong ' + (wrong === 1 ? 'try' : 'tries') + '. ') + (doneMsg || '');
+          }
+        } else {
+          wrong++; d.classList.add('flash'); setTimeout(function () { d.classList.remove('flash'); }, 500);
+          hint.className = 'hint bad'; hint.textContent = 'Not quite. ' + (it.hint || 'Think about when the value is known.');
+        }
+      });
+      grid.appendChild(d);
+    });
+    el.appendChild(pool); el.appendChild(hint); el.appendChild(grid);
+  }
+  sorter($('#sortWhen'), [{"k": "dec", "label": "Declared", "sub": "written before the run"}, {"k": "obs", "label": "Observed", "sub": "counted from the data"}, {"k": "der", "label": "Derived", "sub": "computed from inputs"}], [{"t": "max_join_amplification = 1.0", "bin": "dec", "why": "A limit in config/pipeline.toml, written before the run.", "hint": "A limit, not a count"}, {"t": "428 rows out for 390 cases in", "bin": "obs", "why": "Measured on the raw join. The check compares it with the declared limit.", "hint": "Did we count it?"}, {"t": "Batch id B-c8f5e7c7c884", "bin": "der", "why": "A hash of the inputs and the date. The same files give the same id.", "hint": "Computed from the files"}, {"t": "min_structural_validity = 0.95", "bin": "dec", "why": "A publish gate written before anyone saw a held-out result.", "hint": "A limit written in advance"}, {"t": "Rules version R-1335fcfd", "bin": "der", "why": "A fingerprint of the rules and limits. It changed when LOST was added.", "hint": "Computed from the rules"}, {"t": "26 of 2,000 history rows quarantined", "bin": "obs", "why": "Counted by the job after the LOST mapping was added (it was 32 before).", "hint": "A count of the data"}, {"t": "Content hash 62b0194adcad for curated/cases", "bin": "der", "why": "Computed from the sorted rows, so part files and order do not change it.", "hint": "Computed from the rows"}], "Declared before, observed during, derived from the inputs and rules.");
+  sorter($('#sortGit'), [{"k": "meas", "label": "Measured", "sub": "counted by running here"}, {"k": "sim", "label": "Simulated", "sub": "a stand-in, not real"}, {"k": "asr", "label": "Assumed", "sub": "a price or a rule we chose"}], [{"t": "2,364 curated cases, 48 quarantined rows", "bin": "meas", "why": "Counted by the job, and every source reconciles.", "hint": "Counted by the job"}, {"t": "IDEMPOTENT: yes with five equal hashes", "bin": "meas", "why": "The rerun check compared them by running the batch twice.", "hint": "Compared by running"}, {"t": "97 of 116 suggestions OK", "bin": "sim", "why": "The count is real, but the model is the simulated stand-in.", "hint": "Is the model real?"}, {"t": "Latency p50 89 ms", "bin": "sim", "why": "Latency is a stand-in constant, not a network timing.", "hint": "Was there a network?"}, {"t": "Cost $0.0441 for the model step", "bin": "asr", "why": "Simulated tokens at the dated price table (2026-11-04). It sizes a decision and is no invoice.", "hint": "What is it built on?"}, {"t": "Stale means a scan older than 14 days", "bin": "asr", "why": "A rule we chose and wrote in the config. It is not a fact about the data.", "hint": "Who chose 14?"}, {"t": "Held-out structural validity 1.0 (limit 0.95)", "bin": "meas", "why": "Computed on the 16 held-out notes. The model behind it is simulated.", "hint": "Computed on the held-out set"}, {"t": "Tokens as text length divided by four", "bin": "asr", "why": "A rule of thumb used when no real token count exists.", "hint": "Is it exact?"}], "Say which kind of fact each number is.");
+
+  /* ---------- take-home sheet ---------- */
+  var TASKS = [{"t": "Run the whole pipeline and read the headline", "tool": "pipeline_day", "ans": "Run one command. Expect the line spark job: PASSED, batch B-c8f5e7c7c884, attempt A-001, then the headline block: 2364 curated cases, 48 quarantined rows, 116 review candidates, 14 checks, the suggestion statuses, and Publish: PUBLISHED. Lines such as 'attempt 1 failed (LlmTimeout); waiting' are the simulated model timing out and being retried. They are expected. On a rerun the attempt id counts up (A-002).", "code": "python -m meridian_workbench.pipeline_day"}, {"t": "Open the operator view", "tool": "streamlit", "ans": "Run the app and pick 'Pipeline run' in the sidebar. You should see the same headline, the green PUBLISHED line and four tabs: Candidates, Quality checks, Publish gate, Review queue. The password variable is only for the local run. Run pipeline_day first, so there is a run to show. Press Ctrl+C in the terminal to stop it.", "code": "ALLOW_NO_PASSWORD=1 streamlit run app/streamlit_app.py\n# Windows PowerShell:\n#   $env:ALLOW_NO_PASSWORD=\"1\"; streamlit run app/streamlit_app.py"}, {"t": "Make the dirty batch halt", "tool": "pipeline_day --data", "ans": "Run the pipeline on fixtures/spark_dirty, writing to a separate folder. Expect a HALTED line naming three sources (64.7%, 28.6%, 60.0%), the evidence folder, exit code 2, and no model call. Then look inside halted/: a quarantine table and quality_report.json, and no manifest.", "code": "python -m meridian_workbench.pipeline_day --data fixtures/spark_dirty --out outputs/dirty"}, {"t": "Read the quality report as a table", "tool": "s5_report.py", "ans": "Print the 14 checks and the candidate funnel of the finished run. Find the block checks, the two warn checks and the one info check (orphan notes, 12). Funnel: 221 flagged, 73 no note, 8 short, 24 held for a stale shipment, 116 cleared, 0 left out by the cap.", "code": "python scratch/s5_report.py outputs/pipeline/B-c8f5e7c7c884/current/quality_report.json"}, {"t": "Break the grain on purpose", "tool": "s4_amplify.py", "ans": "Run the demo and write down the two row counts before you look: the raw join gives 428 rows for 390 cases (x1.097), and the aggregated join gives 390 (x1.000). Then say which check in quality.py would stop the first one.", "code": "python scratch/s4_amplify.py"}, {"t": "Prove a rerun is safe", "tool": "rerun_check", "ans": "Run it. Expect IDEMPOTENT: yes with two different attempt ids and the same batch id, rules version, counts and five hashes. Remember that it replaces current/ whole, so ai/ disappears: run pipeline_day again before the next task.", "code": "python -m meridian_workbench.spark.rerun_check\npython -m meridian_workbench.pipeline_day"}, {"t": "Read a run back without Spark", "tool": "s6_readback.py", "ans": "Run the readback against the run folder. Expect PASS for five tables with their row counts and hashes, PASS for four reconciliations against the input files, and pyspark imported: False. The hashes should be 62b0194adcad, 892d73028588, d4e2fb930f04, 2946b2cb5484 and f86d6ad114d7.", "code": "python scratch/s6_readback.py outputs/pipeline/B-c8f5e7c7c884/current"}, {"t": "Watch the gate hold the suggestions", "tool": "publish --drift", "ans": "Run the gate with a simulated model that has changed. Expect FAIL held-out structural_validity: 0.81 (limit 0.95), then HELD, exit code 3. Run it without --drift on the same run and it prints PUBLISHED. This needs ai/, so run pipeline_day first.", "code": "python -m meridian_workbench.publish --run outputs/pipeline/B-c8f5e7c7c884/current --drift\npython -m meridian_workbench.publish --run outputs/pipeline/B-c8f5e7c7c884/current"}, {"t": "Cap the model step at 40 calls", "tool": "pipeline_day --max-calls", "ans": "Run the pipeline with a cap of 40 into a separate folder. Expect 'Calls made 40 of cap 40', 76 UNAVAILABLE, and 84 of 116 needing a person (72%). That is above the 30% review limit, so the result is HELD. A cap protects the bill, and the gate protects the reader.", "code": "python -m meridian_workbench.pipeline_day --max-calls 40 --out outputs/cap40"}, {"t": "Add a status code and see the rules version change", "tool": "legacy.py", "ans": "Remove the line \"LOST\": \"CANCELLED\" from legacy.py, run python -m meridian_workbench.spark.job, and read the history line: accepted 1968, quarantined 32, rules R-2428308c. Put the line back and run it again: accepted 1974, quarantined 26, rules R-1335fcfd.", "code": "python -m meridian_workbench.spark.job"}];
+  var tasksBox = $('#tasks');
+  TASKS.forEach(function (T, i) {
+    var d = document.createElement('details'); d.className = 'task';
+    var s = document.createElement('summary');
+    s.innerHTML = '<span class="no">' + (i + 1) + '</span><span>' + esc(T.t) + '</span><span class="tool">' + esc(T.tool) + '</span>';
+    var a = document.createElement('div'); a.className = 'ans';
+    var p = document.createElement('p'); p.textContent = T.ans; a.appendChild(p);
+    if (T.code) { var c = document.createElement('div'); c.className = 'code'; var pre = document.createElement('pre'); pre.textContent = T.code; c.appendChild(pre); a.appendChild(c); }
+    d.appendChild(s); d.appendChild(a); tasksBox.appendChild(d);
+  });
+
+  /* ---------- troubleshooting ---------- */
+  var TROUBLE = [["HALTED: quarantine share: cases.csv: 64.7% (11 of 17)", "A block check failed: too many rows of a source were quarantined. Exit code 2", "Open halted/quarantine, find the common reason, and fix the source. Do not raise the limit to get a pass"], ["HALTED: required source missing: notes.json", "A required file is not in the data folder. The job stops before Spark reads anything", "Check the folder and the file name. Only the history file is optional"], ["HELD: facts published, suggestions withheld", "The publish gate failed: a held-out measure, the review share or the cost is outside its limit. publish exits 3. pipeline_day itself exits 0, so read the Publish line", "Read the FAIL line and its reason in publish.json. Fix the model step or the prompt, not the limit"], ["FileNotFoundError: ...current/ai/ai_report.json (from publish or the Streamlit page)", "rerun_check and spark.job replace current/ whole, which deletes ai/. The AI step has not run since", "Run python -m meridian_workbench.pipeline_day, then publish or the app straight after it"], ["RunNotTrusted: ... has no manifest.json: the Spark job did not finish", "enrich was pointed at a folder that is unfinished, such as halted/ or a staging folder", "Point --run at outputs/pipeline/<batch id>/current"], ["RunNotTrusted: ... does not match its manifest: a table changed after the job", "A file in current/ was edited or replaced after the manifest was written", "Rerun the batch. Never edit files inside a finished run"], ["APP_PASSWORD is not set. Set it, or set ALLOW_NO_PASSWORD=1 for a local run.", "The Streamlit app asks for a password unless you say it is a local run", "Mac and Linux: ALLOW_NO_PASSWORD=1 streamlit run app/streamlit_app.py. PowerShell: $env:ALLOW_NO_PASSWORD=\"1\" first"], ["No finished pipeline run yet. Run python -m meridian_workbench.pipeline_day.", "The Pipeline run page found no current/ folder with a manifest", "Run pipeline_day, then reload the page"], ["attempt 1 failed (LlmTimeout); waiting 0.04s", "The simulated model timed out on purpose for one note in 100, and the retry logic is working", "Nothing. This is expected. Only act on a traceback or a HALTED line"], ["IDEMPOTENT: NO, with a hash or a rules version that differs", "The code or a rule changed between the two attempts, or a hash depends on file layout", "Compare the rules version first. If it is the same, something depends on the order of rows or on part files"], ["ModuleNotFoundError: No module named 'meridian_workbench', or your edits are ignored", "Another install of the package shadows this folder", "Run commands with PYTHONPATH=src in front (Mac and Linux), or reinstall from this folder"], ["WARN lines and a progress bar from Spark, and the run takes about 25 to 30 seconds", "A Java process starts and Spark prints its own notices", "Normal. Wait for it"], ["Fingerprints: DIFFERENT from before", "A trusted report changed when it should not have", "Stop. Class 12 adds a pipeline next to the Python code and never changes the Class 5 reports. Find which file changed"], ["Unknown status code, many quarantined rows with the same reason (for example 'LOST')", "The old system uses a code that legacy.py does not map yet", "Find the code with a count, decide with the owner what it means, add one line to legacy.py, and rerun. The rules version will change"]];
+  var trBody = $('#trTable tbody');
+  TROUBLE.forEach(function (r) {
+    var tr = document.createElement('tr');
+    r.forEach(function (cell, i) { var td = document.createElement('td'); if (i === 0) td.innerHTML = '<code>' + esc(cell) + '</code>'; else td.textContent = cell; tr.appendChild(td); });
+    trBody.appendChild(tr);
+  });
+  $('#trFilter').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase(), shown = 0;
+    $$('#trTable tbody tr').forEach(function (tr) {
+      var ok = !q || tr.textContent.toLowerCase().indexOf(q) > -1;
+      tr.style.display = ok ? '' : 'none'; if (ok) shown++;
+    });
+    $('#trNone').style.display = shown ? 'none' : '';
+  });
+
+  var FAQ = [["What is the difference between a batch id and an attempt id?", "The batch id names the inputs: the same files and date give the same id, however many times you run them. The attempt id counts the runs of that batch (A-001, A-002, ...) and comes from attempts.jsonl, so even a crashed attempt counts. A rerun changes the attempt id and nothing else."], ["Why is manifest.json written last?", "If the job stops half way, there is no manifest, and a folder without one is never read. The folder is swapped into current/ only after the manifest exists, so a reader never sees a half-written run."], ["Why does a halt make no model call?", "The model step reads only a finished run whose tables match the manifest. A halted batch has evidence and no manifest, so there is nothing to trust and nothing to pay for."], ["Is the model real?", "No. batch_model.py is a simulated stand-in with no network, no key and no cost. It misbehaves at fixed rates so that every status really happens. Latency and token counts are stand-ins, and the dollar figures use an assumed, dated price table. The counts of calls, cached answers and published rows are real."], ["Why does pipeline_day print HELD but exit with 0?", "Only publish returns exit code 3 for HELD. The pipeline_day command exits 0 unless the batch halts (exit 2), so read its Publish line. If you want a scheduler to notice HELD, make pipeline_day return 3, which is a one-line change."], ["Why does rerun_check make my publish command fail?", "It replaces current/ whole, and the AI step has not run since, so ai/ is gone. Run pipeline_day first, then publish or the app."], ["Can I raise a threshold when a batch halts?", "Only as a deliberate, reviewed change with the source's owner. Raising it to get a pass defeats the contract. Fix the source, or quarantine and explain."], ["Do I need to change my Class 5 fingerprints?", "No. They must stay 5e5608af0a58, c31809186d1b and 2925b31c9343, and python scratch/prove.py must end with fingerprints: SAME as before."]];
+  var faq = $('#faq');
+  FAQ.forEach(function (f) {
+    var d = document.createElement('details'); d.className = 'task';
+    var s = document.createElement('summary'); s.innerHTML = '<span></span><span>' + esc(f[0]) + '</span>';
+    var a = document.createElement('div'); a.className = 'ans'; var p = document.createElement('p'); p.textContent = f[1]; a.appendChild(p);
+    d.appendChild(s); d.appendChild(a); faq.appendChild(d);
+  });
+
+  /* ---------- quiz ---------- */
+  var QUIZ = [{"q": "A raw left join of notes onto 390 cases gave 428 rows. Which check should have stopped it?", "o": ["The join amplification block check: rows out over rows in was above 1.0", "The shipment coverage warn check, since too few cases had a shipment row", "The orphan notes info check, because 12 notes belong to unknown cases", "The reconciliation check, since accepted plus quarantined no longer added up"], "a": 0, "e": "Amplification is rows after the joins divided by rows before them, and the limit is 1.0. The other checks look at different numbers and would all have passed on the raw join."}, {"q": "Two runs of the same batch have different attempt ids and the same five hashes. What does that tell you?", "o": ["The model returned the same answers both times, so the cache was never needed", "The batch id was recomputed, and it matched by luck on the second try", "The run is idempotent: same inputs and rules give the same content", "Spark wrote the same part files, so the file hashes were equal as well"], "a": 2, "e": "Idempotent means a rerun changes nothing that matters. The hashes cover the sorted rows, not the part files, and a changed rules version would be the one honest reason for different hashes."}, {"q": "publish --drift prints FAIL held-out structural_validity: 0.81 (limit 0.95) and exits 3. What is the right response?", "o": ["Lower the limit to 0.80 for today, so the suggestions can still go out", "Rerun until the model passes, then publish the answers from the best run", "Delete ai/ and publish the suggestions from the cache, which was saved earlier", "Leave the suggestions withheld, publish the facts, and fix the model step"], "a": 3, "e": "HELD means the facts are published and the suggestions are not. The limit was written before the result was seen, so you fix the model or the prompt. Rerunning until it passes is the same as raising the limit."}, {"q": "Why does a halted batch leave a halted/ folder with no manifest.json?", "o": ["Spark could not write the manifest, because the Parquet writers had already stopped", "The evidence is kept, and the missing manifest marks it as not a finished run", "The manifest is written last, and the halt happens before any table is ready", "Halted batches are deleted after a day, so the manifest is not worth writing"], "a": 1, "e": "A halt writes the quarantine table and quality_report.json as evidence only. With no manifest, the enrich step refuses it, so no model call is made on a batch that failed its checks."}, {"q": "Six history rows were quarantined only because LOST was not in the status map. What happens when you add it?", "o": ["Nothing changes in the hashes, because the new line is only a comment for readers", "All 2,000 history rows are read again, so the batch id changes as a result", "Six rows move to curated, quarantine falls to 48, and the rules version changes", "The six rows stay in quarantine, because the map is applied before validation"], "a": 2, "e": "Curated cases go from 2,358 to 2,364 and quarantined rows from 54 to 48. The rules version changes, which is the honest reason for the new hashes. The batch id depends on the input files and date, so it stays the same."}, {"q": "Why is the cost of the simulated model step, $0.0441, called an assumption?", "o": ["The vendor sends the figure after each call, so the page can only guess it", "Spark estimates the dollars by itself, which makes the figure less exact", "Costs depend on the day of the week, and the table is only a weekly average", "Tokens use a rule of thumb and prices a dated table, not a real bill"], "a": 3, "e": "The model is a stand-in and the tokens are text length divided by four. The prices are a dated teaching table (2026-11-04). The figure sizes a decision. It is not an invoice."}];
+  var quizBox = $('#quizBox'), scoreEl = $('#score'), answered = 0, right = 0;
+  QUIZ.forEach(function (it, qi) {
+    var q = document.createElement('div'); q.className = 'q';
+    var qh = document.createElement('div'); qh.className = 'qh'; qh.innerHTML = '<span>Question ' + (qi + 1) + ' of ' + QUIZ.length + '</span>';
+    var qt = document.createElement('p'); qt.className = 'qt'; qt.textContent = it.q;
+    var opts = document.createElement('div'); opts.className = 'opts';
+    var fb = document.createElement('div'); fb.className = 'fb'; fb.style.display = 'none';
+    var btns = [];
+    it.o.forEach(function (txt, oi) {
+      var b = document.createElement('button'); b.className = 'opt'; b.setAttribute('type', 'button');
+      var sp = document.createElement('span'); sp.textContent = txt; b.appendChild(sp); btns.push(b);
+      b.addEventListener('click', function () {
+        if (btns.some(function (x) { return x.disabled; })) return;
+        btns.forEach(function (x) { x.disabled = true; });
+        answered++;
+        fb.style.display = '';
+        if (oi === it.a) { b.classList.add('right'); right++; fb.className = 'fb good'; fb.textContent = 'Correct. ' + it.e; }
+        else { b.classList.add('wrong'); btns[it.a].classList.add('right'); fb.className = 'fb bad'; fb.textContent = 'Not quite. ' + it.e; }
+        setText(scoreEl, 'Score: ' + right + ' of ' + QUIZ.length + (answered === QUIZ.length ? (right === QUIZ.length ? '. Great work.' : '. Re-read the sections for any you missed, then reload the page to try again.') : ''));
+      });
+      opts.appendChild(b);
+    });
+    q.appendChild(qh); q.appendChild(qt); q.appendChild(opts); q.appendChild(fb); quizBox.appendChild(q);
+  });
+
+  /* ---------- reflect checklist (saved in this browser only) ---------- */
+  var checks = {};
+  try { checks = JSON.parse(localStorage.getItem('c12postread') || '{}') || {}; } catch (e) { checks = {}; }
+  $$('#finalChecks li').forEach(function (li) {
+    var ck = $('.ck', li);
+    function paint(on) { li.classList.toggle('done', on); ck.textContent = on ? '✓' : ''; }
+    paint(!!checks[li.dataset.check]);
+    li.addEventListener('click', function () {
+      checks[li.dataset.check] = !checks[li.dataset.check];
+      paint(!!checks[li.dataset.check]);
+      try { localStorage.setItem('c12postread', JSON.stringify(checks)); } catch (e) { /* ignore */ }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
